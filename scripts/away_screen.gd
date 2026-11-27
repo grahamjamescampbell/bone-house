@@ -9,6 +9,7 @@ extends Control
 signal sit_pressed
 signal pay_debt_pressed
 signal restart_pressed
+signal merchant_pressed
 
 const GOLD := Color(0.92, 0.78, 0.35)
 const GREEN := Color(0.35, 0.95, 0.55)
@@ -23,6 +24,7 @@ var next_label: Label
 var pay_btn: Button
 var sit_btn: Button
 var restart_btn: Button
+var merchant_btn: Button
 
 func _ready() -> void:
 	anchor_right = 1.0
@@ -61,7 +63,6 @@ func _ready() -> void:
 	box.add_child(debt_label)
 	library_label = _label("", 16, Color(0.6, 0.6, 0.6))
 	box.add_child(library_label)
-	box.add_child(_label("The Merchant and upgrades are not built yet.", 14, Color(0.5, 0.5, 0.5)))
 	box.add_child(HSeparator.new())
 	next_label = _label("", 20, GREEN)
 	box.add_child(next_label)
@@ -70,6 +71,9 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
+	merchant_btn = _button("THE MERCHANT", Color(0.72, 0.52, 0.92))
+	merchant_btn.pressed.connect(func() -> void: merchant_pressed.emit())
+	row.add_child(merchant_btn)
 	pay_btn = _button("PAY DEBT", GOLD)
 	pay_btn.pressed.connect(func() -> void: pay_debt_pressed.emit())
 	row.add_child(pay_btn)
@@ -82,12 +86,13 @@ func _ready() -> void:
 
 	hide()
 
-func present(title: String, lines: Array, coin: int, favor: int, debt: int, library_count: int, next_text: String, can_sit: bool) -> void:
+func present(title: String, lines: Array, coin: int, favor: int, debt: int, library_count: int, hand_size: int, merchant_open: bool, next_text: String, can_sit: bool) -> void:
 	title_label.text = title
 	lines_label.text = "\n".join(PackedStringArray(lines))
-	library_label.text = "Dice owned: %d   (hand: %d)" % [library_count, RunState.HAND_SIZE]
+	library_label.text = "Dice owned: %d   (hand: %d)" % [library_count, hand_size]
 	next_label.text = next_text
 	sit_btn.visible = can_sit
+	merchant_btn.visible = merchant_open
 	update_wallet(coin, favor, debt)
 	show()
 

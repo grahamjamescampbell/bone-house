@@ -67,6 +67,8 @@ var battlefield: Control
 var dealer_title: Label
 var run: RunState
 var away: AwayScreen
+var merchant: MerchantScreen
+var player_row: HBoxContainer
 
 var roll_btn: Button
 var push_btn: Button
@@ -87,13 +89,66 @@ func _ready() -> void:
 	away.pay_debt_pressed.connect(_pay_debt)
 	away.restart_pressed.connect(_restart_run)
 	add_child(away)
+	away.merchant_pressed.connect(_open_merchant)
+	merchant = MerchantScreen.new()
+	merchant.buy_die_pressed.connect(_buy_die)
+	merchant.extend_hand_pressed.connect(_extend_hand)
+	merchant.hand_toggled.connect(_toggle_hand)
+	merchant.leave_pressed.connect(func() -> void: merchant.hide())
+	add_child(merchant)
 	_begin_sitting()
+
+## The player's row holds one die per hand slot, so it is rebuilt whenever the
+## hand size changes.
+func _build_player_dice(count: int) -> void:
+	for c in player_row.get_children():
+		player_row.remove_child(c)
+		c.queue_free()
+	player_dice.clear()
+	for i in range(count):
+		var dv := DieVisual.new()
+		dv.setup(i, PLAYER_COLOR)
+		dv.clicked.connect(_on_player_die_clicked)
+		player_row.add_child(dv)
+		player_dice.append(dv)
+
+func _open_merchant() -> void:
+	merchant.refresh(run, gold, favor)
+	merchant.show()
+
+func _buy_die() -> void:
+	if gold < RunState.DIE_PRICE:
+		return
+	gold -= RunState.DIE_PRICE
+	run.add_die("Standard die")
+	_after_shopping()
+
+func _extend_hand() -> void:
+	if not run.can_extend_hand() or favor < run.hand_upgrade_price():
+		return
+	favor -= run.hand_upgrade_price()
+	run.extend_hand()
+	_after_shopping()
+
+func _toggle_hand(index: int) -> void:
+	run.toggle_in_hand(index)
+	_after_shopping()
+
+func _after_shopping() -> void:
+	_refresh_all()
+	merchant.refresh(run, gold, favor)
+	away.update_wallet(gold, favor, run.debt)
+	away.library_label.text = "Dice owned: %d   (hand: %d)" % [run.library.size(), run.hand_size]
 
 ## Sits the player down at the current table: fresh health on both sides, the
 ## current opponent, and the first hand.
 func _begin_sitting() -> void:
 	away.hide()
+	merchant.hide()
 	game_over = false
+	run.fill_hand()
+	if player_dice.size() != run.hand_size:
+		_build_player_dice(run.hand_size)
 	player_max_hp = RunState.PLAYER_HP
 	dealer_max_hp = run.opponent_hp()
 	player_hp = player_max_hp
@@ -197,16 +252,11 @@ func _build_ui() -> void:
 	root.add_child(HSeparator.new())
 
 	# Player area
-	var player_row := HBoxContainer.new()
+	player_row = HBoxContainer.new()
 	player_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	player_row.add_theme_constant_override("separation", int(ROW_GAP))
 	root.add_child(player_row)
-	for i in range(DICE_COUNT):
-		var dv2 := DieVisual.new()
-		dv2.setup(i, PLAYER_COLOR)
-		dv2.clicked.connect(_on_player_die_clicked)
-		player_row.add_child(dv2)
-		player_dice.append(dv2)
+	_build_player_dice(run.hand_size)
 
 	var player_header := HBoxContainer.new()
 	player_header.add_theme_constant_override("separation", 24)
@@ -695,6 +745,7 @@ func _resolve_hand(dealer_banked: Dictionary, dealer_busted: bool) -> void:
 ## table) or the player is (they leave the table). The run does not end here.
 func _end_game(won: bool) -> void:
 	game_over = true
+	run.matches_played += 1
 	var lines: Array = []
 	if won:
 		var bonus := run.win_bonus()
@@ -723,7 +774,7 @@ func _show_away(won: bool, lines: Array) -> void:
 	else:
 		title = "YOU LEAVE THE TABLE"
 		next_text = "Try again: %s" % run.table_label()
-	away.present(title, lines, gold, favor, run.debt, run.library.size(), next_text, can_sit)
+	away.present(title, lines, gold, favor, run.debt, run.library.size(), run.hand_size, run.merchant_unlocked(), next_text, can_sit)
 
 # ------------------------------------------------------------------- HUD ---
 
