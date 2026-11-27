@@ -1,15 +1,10 @@
 extends Control
 
-## One Table, start to finish: roll / bank / push / stick against a Dealer
-## that genuinely rolls its own seeded stock. Implements the design doc's
-## "blackjack-style" showdown candidate (player sticks first, Dealer reveals
-## after) as the prototype default — the poker-style simultaneous reveal is
-## the other open candidate and is NOT implemented here. Ward resolves as a
-## flat 1-for-1 block against the opposing side's Blade total: the simplest
-## of the four Ward models discussed, chosen as the baseline to get a
-## playable loop; Ward-as-parry / Ward-as-conversion are future work.
-## Dice pool is fixed at 5 for both sides this prototype — Fuse, sacrifice,
-## and the Dealer's-knuckle acquisition ritual are not implemented yet.
+## One sitting at a Table: roll / bank / push / stick against an AI opponent
+## who rolls its own five dice. The run around it (tables, winnings, the boss,
+## the away-from-the-table screen) lives in RunState and AwayScreen, following
+## design-docs/design-reset.md. A blade that isn't blocked by a ward takes
+## DAGGER_DAMAGE off the other side's health; one ward blocks one blade.
 
 const DICE_COUNT := 5
 const BUST_LIMIT := 3
@@ -17,6 +12,7 @@ const DEALER_BUST_LIMIT := 3
 const DEALER_TARGET := 4
 const DEALER_PUSH_LIMIT := 5
 const BUST_DAMAGE := 2
+const DAGGER_DAMAGE := 2   # an unblocked blade takes off 2 health
 
 const PLAYER_COLOR := Color(0.35, 0.95, 0.55)
 const DEALER_COLOR := Color(0.92, 0.78, 0.35)
@@ -48,8 +44,8 @@ var dealer_max_hp := 20
 var gold := 0
 var favor := 0
 
-var player_debt := 0
-var dealer_debt := 0
+var player_skulls := 0
+var dealer_skulls := 0
 
 var player_dice: Array[DieVisual] = []
 var dealer_dice: Array[DieVisual] = []
@@ -65,14 +61,16 @@ var player_hp_bar: HPBar
 var dealer_hp_bar: HPBar
 var gold_label: Label
 var favor_label: Label
-var player_debt_label: Label
-var dealer_debt_label: Label
+var player_skulls_label: Label
+var dealer_skulls_label: Label
 var battlefield: Control
+var dealer_title: Label
+var run: RunState
+var away: AwayScreen
 
 var roll_btn: Button
 var push_btn: Button
 var stick_btn: Button
-var restart_btn: Button
 var exit_btn: Button
 
 func _ready() -> void:
@@ -81,15 +79,44 @@ func _ready() -> void:
 	anchor_right = 1.0
 	anchor_bottom = 1.0
 
+	run = RunState.new()
 	_reset_banked(player_banked)
 	_build_ui()
-	_refresh_all()
+	away = AwayScreen.new()
+	away.sit_pressed.connect(_begin_sitting)
+	away.pay_debt_pressed.connect(_pay_debt)
+	away.restart_pressed.connect(_restart_run)
+	add_child(away)
+	_begin_sitting()
+
+## Sits the player down at the current table: fresh health on both sides, the
+## current opponent, and the first hand.
+func _begin_sitting() -> void:
+	away.hide()
+	game_over = false
+	player_max_hp = RunState.PLAYER_HP
+	dealer_max_hp = run.opponent_hp()
+	player_hp = player_max_hp
+	dealer_hp = dealer_max_hp
+	dealer_title.text = run.opponent_name()
+	_reseed_dealer()
 	_start_hand()
 
+func _pay_debt() -> void:
+	var paid: int = min(gold, run.debt)
+	gold -= paid
+	run.debt -= paid
+	_refresh_all()
+	away.update_wallet(gold, favor, run.debt)
+
+func _restart_run() -> void:
+	run = RunState.new()
+	gold = 0
+	favor = 0
+	_begin_sitting()
+
 func _reseed_dealer() -> void:
-	# The Dealer's dice are a stock set seeded once per Table, per the design
-	# doc — within one Table session the seed is fixed at entry; "NEW TABLE"
-	# reseeds it, standing in for walking up to a fresh table.
+	# Each sitting gets a freshly seeded opponent.
 	dealer_rng.seed = hash(str(Time.get_ticks_usec()) + "-table")
 
 # ---------------------------------------------------------------- UI build --
@@ -119,15 +146,15 @@ func _build_ui() -> void:
 	var dealer_header := HBoxContainer.new()
 	dealer_header.add_theme_constant_override("separation", 24)
 	root.add_child(dealer_header)
-	var dealer_title := Label.new()
+	dealer_title = Label.new()
 	dealer_title.text = "THE HOUSE"
 	dealer_title.add_theme_font_size_override("font_size", 22)
 	dealer_title.add_theme_color_override("font_color", DEALER_COLOR)
 	dealer_header.add_child(dealer_title)
-	dealer_debt_label = Label.new()
-	dealer_debt_label.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
-	dealer_debt_label.add_theme_font_size_override("font_size", 14)
-	dealer_header.add_child(dealer_debt_label)
+	dealer_skulls_label = Label.new()
+	dealer_skulls_label.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
+	dealer_skulls_label.add_theme_font_size_override("font_size", 14)
+	dealer_header.add_child(dealer_skulls_label)
 	var dealer_spacer := Control.new()
 	dealer_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dealer_header.add_child(dealer_spacer)
@@ -189,10 +216,10 @@ func _build_ui() -> void:
 	player_title.add_theme_font_size_override("font_size", 22)
 	player_title.add_theme_color_override("font_color", PLAYER_COLOR)
 	player_header.add_child(player_title)
-	player_debt_label = Label.new()
-	player_debt_label.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
-	player_debt_label.add_theme_font_size_override("font_size", 14)
-	player_header.add_child(player_debt_label)
+	player_skulls_label = Label.new()
+	player_skulls_label.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
+	player_skulls_label.add_theme_font_size_override("font_size", 14)
+	player_header.add_child(player_skulls_label)
 	gold_label = Label.new()
 	gold_label.add_theme_color_override("font_color", Sym.symbol_color(Sym.Kind.COIN))
 	player_header.add_child(gold_label)
@@ -224,10 +251,6 @@ func _build_ui() -> void:
 	stick_btn = _make_button("STICK", DEALER_COLOR)
 	stick_btn.pressed.connect(_on_stick_pressed)
 	button_row.add_child(stick_btn)
-
-	restart_btn = _make_button("NEW TABLE", Color(1, 0.3, 0.3))
-	restart_btn.pressed.connect(_on_restart_pressed)
-	button_row.add_child(restart_btn)
 
 	exit_btn = _make_button("EXIT", Color(0.65, 0.65, 0.6))
 	exit_btn.pressed.connect(_on_exit_pressed)
@@ -264,8 +287,8 @@ func _reset_banked(d: Dictionary) -> void:
 	d[Sym.Kind.FAVOR] = 0
 
 func _start_hand() -> void:
-	player_debt = 0
-	dealer_debt = 0
+	player_skulls = 0
+	dealer_skulls = 0
 	hand_rolled = false
 	awaiting_continue = false
 	animating = false
@@ -290,7 +313,7 @@ func _on_roll_pressed() -> void:
 		var s := Sym.roll(rng)
 		dv.roll(s)
 		if s == Sym.Kind.SKULL:
-			player_debt += 1
+			player_skulls += 1
 	if _check_player_bust():
 		return
 	message_label.text = "Bank what you like, push the rest, or stick."
@@ -306,7 +329,7 @@ func _on_push_pressed() -> void:
 			var s := Sym.roll(rng)
 			dv.roll(s)
 			if s == Sym.Kind.SKULL:
-				player_debt += 1
+				player_skulls += 1
 	if not any_live:
 		message_label.text = "Nothing left to push — bank it or stick."
 		_refresh_all()
@@ -317,7 +340,7 @@ func _on_push_pressed() -> void:
 	_refresh_all()
 
 func _check_player_bust() -> bool:
-	if player_debt >= BUST_LIMIT:
+	if player_skulls >= BUST_LIMIT:
 		player_hp -= BUST_DAMAGE
 		message_label.text = "BUST. Three skulls — you flinched and it cost you %d." % BUST_DAMAGE
 		if player_hp <= 0:
@@ -380,7 +403,7 @@ func _run_dealer_turn() -> void:
 		if banked[Sym.Kind.BLADE] + banked[Sym.Kind.WARD] >= DEALER_TARGET or debt >= 2:
 			break
 
-	dealer_debt = debt
+	dealer_skulls = debt
 	if busted:
 		_reset_banked(banked)
 
@@ -621,9 +644,9 @@ func _strike_through(a: DieVisual, hp_bar: HPBar, hits_dealer: bool, homes: Dict
 	await move.finished
 
 	if hits_dealer:
-		dealer_hp -= 1
+		dealer_hp -= DAGGER_DAMAGE
 	else:
-		player_hp -= 1
+		player_hp -= DAGGER_DAMAGE
 	_refresh_all()
 
 	var flash := create_tween()
@@ -649,8 +672,8 @@ func _fade_leftovers(list: Array, homes: Dictionary) -> void:
 	list.clear()
 
 func _resolve_hand(dealer_banked: Dictionary, dealer_busted: bool) -> void:
-	var player_dmg: int = max(0, player_banked[Sym.Kind.BLADE] - dealer_banked[Sym.Kind.WARD])
-	var dealer_dmg: int = max(0, dealer_banked[Sym.Kind.BLADE] - player_banked[Sym.Kind.WARD])
+	var player_dmg: int = max(0, player_banked[Sym.Kind.BLADE] - dealer_banked[Sym.Kind.WARD]) * DAGGER_DAMAGE
+	var dealer_dmg: int = max(0, dealer_banked[Sym.Kind.BLADE] - player_banked[Sym.Kind.WARD]) * DAGGER_DAMAGE
 
 	var lines := PackedStringArray()
 	if dealer_busted:
@@ -668,13 +691,39 @@ func _resolve_hand(dealer_banked: Dictionary, dealer_busted: bool) -> void:
 		awaiting_continue = true
 		_refresh_all()
 
+## The sitting is over: the opponent is out of health (the player wins the
+## table) or the player is (they leave the table). The run does not end here.
 func _end_game(won: bool) -> void:
 	game_over = true
+	var lines: Array = []
 	if won:
-		message_label.text = "The House folds. Take a knuckle on your way out — you've earned a new die."
+		var bonus := run.win_bonus()
+		gold += bonus
+		var die_name := run.beat_table()
+		message_label.text = "%s folds." % dealer_title.text.capitalize()
+		lines = ["Winnings: +%d coin" % bonus, "You take a die from your opponent: %s" % die_name]
 	else:
-		message_label.text = "The House collects. Your debt remains."
+		message_label.text = "Out of health. You leave the table."
+		lines = ["You keep the coin and favour you banked."]
 	_refresh_all()
+	await get_tree().create_timer(1.4).timeout
+	_show_away(won, lines)
+
+func _show_away(won: bool, lines: Array) -> void:
+	var title: String
+	var next_text: String
+	var can_sit := true
+	if run.floor_complete:
+		title = "FLOOR 1 COMPLETE"
+		next_text = "The next floor isn't built yet."
+		can_sit = false
+	elif won:
+		title = "TABLE BEATEN"
+		next_text = "Next: %s" % run.table_label()
+	else:
+		title = "YOU LEAVE THE TABLE"
+		next_text = "Try again: %s" % run.table_label()
+	away.present(title, lines, gold, favor, run.debt, run.library.size(), next_text, can_sit)
 
 # ------------------------------------------------------------------- HUD ---
 
@@ -683,16 +732,15 @@ func _refresh_all() -> void:
 	dealer_hp = clamp(dealer_hp, 0, dealer_max_hp)
 	player_hp_bar.set_ratio(float(player_hp) / float(player_max_hp))
 	dealer_hp_bar.set_ratio(float(dealer_hp) / float(dealer_max_hp))
-	gold_label.text = "GOLD %d" % gold
+	gold_label.text = "COIN %d" % gold
 	favor_label.text = "FAVOR %d" % favor
-	player_debt_label.text = "Debt Track: %s" % _debt_pips(player_debt)
-	dealer_debt_label.text = "House Debt Track: %s" % _debt_pips(dealer_debt)
+	player_skulls_label.text = "Skulls: %s" % _skull_pips(player_skulls)
+	dealer_skulls_label.text = "House skulls: %s" % _skull_pips(dealer_skulls)
 
 	roll_btn.text = "CONTINUE" if awaiting_continue else "ROLL"
 	roll_btn.disabled = game_over or animating or (hand_rolled and not awaiting_continue)
 	push_btn.disabled = game_over or animating or awaiting_continue or not hand_rolled or not _has_live_die()
 	stick_btn.disabled = game_over or animating or awaiting_continue or not hand_rolled
-	restart_btn.disabled = animating
 
 func _has_live_die() -> bool:
 	for dv in player_dice:
@@ -700,19 +748,10 @@ func _has_live_die() -> bool:
 			return true
 	return false
 
-func _debt_pips(count: int) -> String:
+func _skull_pips(count: int) -> String:
 	var s := ""
 	for i in range(BUST_LIMIT):
 		s += "X" if i < count else "."
 		if i < BUST_LIMIT - 1:
 			s += " "
 	return s
-
-func _on_restart_pressed() -> void:
-	game_over = false
-	player_hp = player_max_hp
-	dealer_hp = dealer_max_hp
-	gold = 0
-	favor = 0
-	_reseed_dealer()
-	_start_hand()
