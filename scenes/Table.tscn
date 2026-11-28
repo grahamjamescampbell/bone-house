@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3 uid="uid://dgk7yn2o7hg08"]
 
-[ext_resource type="Script" uid="uid://d0d7nd05vxjmg" path="res://scripts/table_controller.gd" id="1"]
+[ext_resource type="Script" uid="uid://d0d7nd05vxjmg" path="res://scripts/game/table_controller.gd" id="1"]
 
 [node name="Table" type="Control"]
 layout_mode = 3

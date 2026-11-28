@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bone House — Design Doc</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f6f1e6;
+    --surface: #fffdf8;
+    --surface-2: #ece3d2;
+    --line: #d9cbae;
+    --text: #211a10;
+    --text-muted: #6e6250;
+    --accent: #a1701f;
+    --accent-strong: #7c5216;
+    --felt: #2f5c46;
+    --felt-bg: #e3ece5;
+    --bust: #9c2b2b;
+    --bust-bg: #f4e2df;
+    --shadow: 0 1px 2px rgba(33,26,16,0.06), 0 8px 24px rgba(33,26,16,0.06);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14201a;
+      --surface: #1a2820;
+      --surface-2: #21362a;
+      --line: #34493b;
+      --text: #ecdfc4;
+      --text-muted: #a4a288;
+      --accent: #d9a441;
+      --accent-strong: #f0bc5e;
+      --felt: #6bab88;
+      --felt-bg: #1f3a2c;
+      --bust: #e0776f;
+      --bust-bg: #3a2220;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px rgba(0,0,0,0.35);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #14201a;
+    --surface: #1a2820;
+    --surface-2: #21362a;
+    --line: #34493b;
+    --text: #ecdfc4;
+    --text-muted: #a4a288;
+    --accent: #d9a441;
+    --accent-strong: #f0bc5e;
+    --felt: #6bab88;
+    --felt-bg: #1f3a2c;
+    --bust: #e0776f;
+    --bust-bg: #3a2220;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px rgba(0,0,0,0.35);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--accent); color: var(--surface); }
+
+  a { color: var(--accent-strong); }
+  a:focus-visible, button:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+
+  .page {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 4.5rem 1.5rem 6rem;
+  }
+
+  header.hero {
+    position: relative;
+    padding: 3rem 2.5rem 2.75rem;
+    margin-bottom: 3.5rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  header.hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(135deg, var(--line) 0, var(--line) 1px, transparent 1px, transparent 22px);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .kicker {
+    position: relative;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-strong);
+    margin: 0 0 1rem;
+  }
+
+  h1 {
+    position: relative;
+    font-family: 'Fraunces', Georgia, serif;
+    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: clamp(2.4rem, 5vw, 3.4rem);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.9rem;
+    text-wrap: balance;
+  }
+
+  .tagline {
+    position: relative;
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 1.25rem;
+    color: var(--text-muted);
+    margin: 0 0 1.75rem;
+    text-wrap: balance;
+  }
+
+  .logline {
+    position: relative;
+    font-size: 1.05rem;
+    max-width: 60ch;
+    margin: 0;
+  }
+
+  main { display: flex; flex-direction: column; gap: 3.25rem; }
+
+  section { display: flex; flex-direction: column; gap: 1.1rem; }
+
+  .section-eyebrow {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .section-eyebrow::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  h2 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    font-size: 1.7rem;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    font-size: 1.2rem;
+    margin: 1.4rem 0 0.4rem;
+  }
+
+  p { margin: 0; max-width: 68ch; }
+  section > p + p { margin-top: 0.9rem; }
+
+  .lede {
+    font-size: 1.08rem;
+    color: var(--text);
+    max-width: 66ch;
+  }
+
+  ul.plain, ol.plain {
+    margin: 0;
+    padding: 0 0 0 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    max-width: 66ch;
+  }
+  ul.plain li, ol.plain li { padding-left: 0.2rem; }
+
+  .steps {
+    list-style: none;
+    counter-reset: step;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: 2.75rem 1fr;
+    gap: 1rem;
+    padding: 0.95rem 1.1rem;
+  }
+  .steps li + li { border-top: 1px solid var(--line); }
+  .steps li::before {
+    content: counter(step);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.85rem;
+    color: var(--accent-strong);
+    background: var(--surface-2);
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: start;
+  }
+  .steps strong { display: block; font-size: 0.98rem; margin-bottom: 0.15rem; }
+  .steps span.detail { color: var(--text-muted); font-size: 0.94rem; }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.78rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 3px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .chip.felt { background: var(--felt-bg); color: var(--felt); border-color: color-mix(in srgb, var(--felt) 35%, var(--line)); }
+  .chip.bust { background: var(--bust-bg); color: var(--bust); border-color: color-mix(in srgb, var(--bust) 35%, var(--line)); }
+  .chip.gold { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-strong); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 1.2rem 1.35rem;
+    box-shadow: var(--shadow);
+  }
+
+  .example {
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    border-radius: 0 4px 4px 0;
+    padding: 0.9rem 1.2rem;
+    max-width: 66ch;
+  }
+  .example .label {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-strong);
+    margin-bottom: 0.4rem;
+    display: block;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.94rem;
+  }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; }
+  th, td {
+    text-align: left;
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  thead th {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--surface-2);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  td a { text-decoration: none; }
+  td a:hover { text-decoration: underline; }
+
+  .pullquote {
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--text);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: 1.1rem 0;
+    max-width: 62ch;
+  }
+  .pullquote cite {
+    display: block;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-style: normal;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 0.5rem;
+  }
+
+  .open-q {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.85rem;
+  }
+  .open-q .card { display: flex; flex-direction: column; gap: 0.35rem; }
+  .open-q .card strong { font-size: 0.98rem; }
+  .open-q .card span { color: var(--text-muted); font-size: 0.94rem; }
+
+  footer {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 560px) {
+    header.hero { padding: 2.2rem 1.4rem; }
+    .steps li { grid-template-columns: 2.2rem 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header class="hero">
+    <p class="kicker">Design Jam — Working Draft — Godot Prototype Track</p>
+    <h1>Bone House</h1>
+    <p class="tagline">You don't leave the table until the House says so.</p>
+    <p class="logline">A push-your-luck, dice-rolling roguelite. You're a cursed gambler working off a debt to Fate itself, table by table, floor by floor, in a casino that exists outside the world. Every hand you bank builds your engine; every hand you push could end the run.</p>
+  </header>
+
+  <main>
+
+    <section>
+      <p class="section-eyebrow">Reference Pass</p>
+      <h2>What's already out there</h2>
+      <p class="lede">Five existing games map the design space closely enough to steal from directly. None of them combine push-your-luck banking with a tightly-linked dice/relic engine — that gap is where Bone House sits.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Game</th><th>Core mechanic</th><th>What to take</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Astrea: Six-Sided Oracles</strong></td>
+              <td>Dice-as-cards; no energy economy, all rolled dice get used each turn</td>
+              <td>Two-track resource system (purify vs. corruption) as a model for a clean risk/reward axis</td>
+            </tr>
+            <tr>
+              <td><strong>Rune Dice</strong></td>
+              <td>Physics-thrown dice that merge/chain on a board; 8 classes, each with a distinct dice kit</td>
+              <td>Class-defined dice kits as the main source of build identity, not just relics</td>
+            </tr>
+            <tr>
+              <td><strong>Dice × Dice</strong></td>
+              <td>Reface and modify individual dice directly (“all 3s become 5s”, “5s explode”)</td>
+              <td>Dice-as-deck: upgrades attach to specific faces, not to a generic character sheet</td>
+            </tr>
+            <tr>
+              <td><strong>Peglin</strong></td>
+              <td>Pachinko-style ball drop; relics react to orb type and peg hits, not to a roll you control</td>
+              <td>Relics that key off <em>categories</em> of outcome (crit peg, refresh peg) rather than exact values</td>
+            </tr>
+            <tr>
+              <td><strong>Balatro</strong></td>
+              <td>Poker hands score against rising thresholds; jokers are passive multipliers that combo unpredictably</td>
+              <td>The “no single dominant strategy” design goal — vary what's on offer more than what's optimal</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>None of the above use <strong>banking</strong> as the central tension — a Yahtzee-style “keep these, reroll those, or walk away with what you've got” decision made every turn, under threat of busting. That's the mechanical hook Bone House leads with.</p>
+    </section>
+
+    <section>
+      <p class="section-eyebrow">Core Loop</p>
+      <h2>The roll: push-your-luck resource rolling</h2>
+      <p class="lede">Every turn is one hand at the table. You roll your whole dice pool, then decide — face by face — what to keep and what to risk again.</p>
+
+      <ol class="steps">
+        <li>
+          <div>
+            <strong>Roll the pool</strong>
+            <span class="detail">Roll every unlocked die at once (starts at 5). Each face shows a symbol: <span class="chip">Coin</span> <span class="chip">Blade</span> <span class="chip">Ward</span> <span class="chip felt">Favor</span> <span class="chip bust">Skull</span>.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Bank or push</strong>
+            <span class="detail">Set aside any dice you want to keep. Reroll the rest. You may push (reroll again) as many times as you like — but every <span class="chip bust">Skull</span> you roll goes to your Debt Track, and it can't be rerolled away once it lands.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Bust check</strong>
+            <span class="detail">Three <span class="chip bust">Skulls</span> on the Debt Track and the hand busts immediately: you lose everything banked this turn and take a hit. Two Skulls is the danger zone — most of the tension lives here.</span>
+          </div>
+        </li>
+        <li>
+          <div>
+            <strong>Cash out</strong>
+            <span class="detail">Stop pushing whenever you want. Your final banked hand resolves: symbols become damage, block, gold, or Favor, and any Charms watching for that pattern trigger in sequence.</span>
+          </div>
+        </li>
+      </ol>
+
+      <p>The reroll-or-stop decision is the entire game, repeated with rising stakes. A weak early hand is nearly always worth pushing; a hand that's one Charm-trigger away from a huge payoff is the moment the game wants you to feel your pulse.</p>
+    </section>
+
+    <section>
+      <p class="section-eyebrow">Engine Building — Half One</p>
+      <h2>The dice are the deck</h2>
+      <p class="lede">Individual dice are permanent, upgradeable objects — closer to Dice × Dice than to a character sheet. Your dice pool <em>is</em> your build.</p>
+
+      <h3>What you upgrade</h3>
+      <ul class="plain">
+        <li><strong>Reface</strong> — swap a losing face for a better one (a blank pip becomes a second <span class="chip">Coin</span>).</li>
+        <li><strong>Weight</strong> — bias a die toward a symbol you're building around, at the cost of variety.</li>
+        <li><strong>Infuse</strong> — attach a standing effect to one face (“this <span class="chip">Blade</span> also burns”).</li>
+        <li><strong>Fuse</strong> — merge two dice into one higher-tier die with combined faces, shrinking your pool but concentrating its power (a deliberate risk: fewer dice means fewer chances to recover from a bad roll).</li>
+      </ul>
+
+      <p>Because upgrades live on specific dice rather than a general pool, two runs with the same Charms can play completely differently depending on which three dice got weighted toward Skull-immunity versus which three got pushed toward big Coin payouts.</p>
+    </section>
+
+    <section>
+      <p class="section-eyebrow">Engine Building — Half Two</p>
+      <h2>Charms react to what you roll</h2>
+      <p class="lede">Charms are passive relics, collected between hands, that watch for specific symbols or hand shapes and fire automatically when the banked hand resolves. This is the layer that turns “I rolled some coins” into a combo.</p>
+
+      <div class="example">
+        <span class="label">Worked example</span>
+        You're carrying <strong>Loaded Marker</strong> (“each banked <span class="chip">Coin</span> beyond the second is worth double”) and <strong>Gravedigger's Toll</strong> (“every Skull on the Debt Track this run adds +1 damage to your next Blade hand”). Two turns ago you took a Skull pushing for a big hand — this turn you bank three Blades and one Coin. The Coin does nothing special (only one), but the Blades resolve at base +1 from the Toll. Next turn you switch tack, bank four Coins, and the Marker doubles the third and fourth. The two Charms don't interact directly, but the Debt Track ties them into the same risk you're already managing.
+      </div>
+
+      <p>Charms are deliberately written to key off <em>categories</em> (symbol type, hand size, Debt Track state) rather than exact numbers, so a shop offering three random Charms still tends to synergize with whatever your dice are already weighted toward — this is the Balatro lesson: vary the offer pool, not the optimal path.</p>
+    </section>
+
+    <section>
+      <p class="section-eyebrow">Structure</p>
+      <h2>A run at the Bone House</h2>
+      <p class="lede">Runs are floor-by-floor, node-based, in the Slay-the-Spire tradition — but every node is a table, and the House is always watching the clock.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Node</th><th>What happens</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Table</strong></td><td>A hand (or several) against a Dealer — the game's combat encounter.</td></tr>
+            <tr><td><strong>Private Room</strong></td><td>Spend Gold on Charms, die upgrades, or a Fuse.</td></tr>
+            <tr><td><strong>Backroom Deal</strong></td><td>A one-off push-your-luck side bet: high Skull risk, unique reward, opt-in.</td></tr>
+            <tr><td><strong>Rest</strong></td><td>Heal, or downgrade a Skull-heavy die instead — a real choice, not a free heal.</td></tr>
+            <tr><td><strong>High Roller</strong></td><td>Floor boss. Each has a signature rule that twists the Bank/Push decision (e.g. Skulls stop clearing between hands).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The Debt Track as pacing pressure</h3>
+      <p>Skulls don't fully clear between Tables — only between floors, and only partially. This is the mechanism that stops players from turtling: banking small, safe hands every turn is technically survivable but the Debt Track creeps up regardless, forcing bigger pushes eventually. It's the game's answer to a doom timer, expressed through the core mechanic instead of bolted on top of it.</p>
+
+      <h3>Two currencies</h3>
+      <ul class="plain">
+        <li><span class="chip gold">Gold</span> — in-run only, spent at Private Rooms and Backroom Deals.</li>
+        <li><span class="chip felt">Favor</span> — earned from Favor symbols and clean (no-Skull) hands, banked as meta-currency between runs for permanent unlocks: new starting dice kits, new Charm pools, new Dealers.</li>
+      </ul>
+    </section>
+
+    <section>
+      <p class="section-eyebrow">Frame</p>
+      <h2>Why a casino, why Fate</h2>
+      <p class="lede">You owe a debt you don't remember incurring, to a House that isn't quite a place. Dealers are lesser aspects of Fate itself, each running their table differently. Clearing the House isn't paying the debt off — it's finding out who you were before you sat down.</p>
+
+      <p class="pullquote">The dice aren't random because the game is careless. They're random because Fate is the house, and the house doesn't apologize for the deal.
+        <cite>Working narrative frame</cite>
+      </p>
+    </section>
+
+    <section>
+      <p class="section-eyebrow">Before the Prototype</p>
+      <h2>Open questions worth nailing down first</h2>
+      <div class="open-q">
+        <div class="card">
+          <strong>How many dice, how far can the pool grow?</strong>
+          <span>5 starting dice reads right for Yahtzee-adjacent math, but the ceiling (7? 9?) changes how fast Charms can combo and how long a turn takes to resolve by hand.</span>
+        </div>
+        <div class="card">
+          <strong>Does the Dealer roll dice too, or run a fixed pattern?</strong>
+          <span>A dice-rolling opponent doubles the randomness and the swing; a scripted Dealer (fixed attack pattern, player reacts) is calmer and easier to balance for a first prototype.</span>
+        </div>
+        <div class="card">
+          <strong>Real-time push tension, or fully turn-based?</strong>
+          <span>A short visible timer on each push decision (like a real table) adds pressure cheaply; pure turn-based is safer to prototype first and easier to test balance on.</span>
+        </div>
+        <div class="card">
+          <strong>How many symbols is too many?</strong>
+          <span>Five symbols (Coin, Blade, Ward, Favor, Skull) is probably the right size for a first playable — more symbols means more Charm design space, but also more to hold in your head mid-push.</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <p class="section-eyebrow">Next Steps</p>
+      <h2>Toward a Godot prototype</h2>
+      <p class="lede">No project exists yet, and that's fine for this stage. The suggested order, once the design above feels solid enough to build against:</p>
+      <ul class="plain">
+        <li>Paper-prototype one Table encounter with physical dice — validate that Bank/Push actually feels tense before writing any code.</li>
+        <li>Stand up a bare Godot project with just the roll/bank/push loop and one Dealer, no art, no Charms — prove the core feel first.</li>
+        <li>Layer in 5–6 Charms and dice upgrades to test whether the two engine-building halves actually combo in ways that feel earned rather than arbitrary.</li>
+        <li>Only then build out the node map, Debt Track pacing, and meta-progression.</li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>Bone House — design jam draft</span>
+    <span>23 Aug 2026</span>
+  </footer>
+
+</div>
+</body>
+</html>

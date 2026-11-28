@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bone House — Scratchpad</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f6f1e6;
+    --text: #211a10;
+    --text-muted: #7a6d58;
+    --line: #ddd0b3;
+    --accent: #a1701f;
+    --accent-strong: #7c5216;
+    --tag-bg: #ece3d2;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15201a;
+      --text: #ecdfc4;
+      --text-muted: #9c9680;
+      --line: #35493c;
+      --accent: #d9a441;
+      --accent-strong: #f0bc5e;
+      --tag-bg: #223227;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #15201a;
+    --text: #ecdfc4;
+    --text-muted: #9c9680;
+    --line: #35493c;
+    --accent: #d9a441;
+    --accent-strong: #f0bc5e;
+    --tag-bg: #223227;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Public Sans', ui-sans-serif, system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--accent); color: var(--bg); }
+
+  .page {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 6rem;
+  }
+
+  header {
+    margin-bottom: 3rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .kicker {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent-strong);
+    margin: 0 0 0.75rem;
+  }
+
+  h1 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    font-size: 2.1rem;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.6rem;
+    text-wrap: balance;
+  }
+
+  header p {
+    margin: 0;
+    color: var(--text-muted);
+    max-width: 56ch;
+    font-size: 0.98rem;
+  }
+
+  .log {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+
+  .entry-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  time {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tag {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: var(--accent-strong);
+    background: var(--tag-bg);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 0.08rem 0.45rem;
+  }
+
+  .entry h2 {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    font-size: 1.25rem;
+    margin: 0 0 0.55rem;
+    text-wrap: balance;
+  }
+
+  .entry p {
+    margin: 0;
+    max-width: 62ch;
+  }
+
+  .entry p + p { margin-top: 0.85rem; }
+
+  .entry + .entry {
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--line);
+  }
+
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 0.75rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header>
+    <p class="kicker">Bone House — Idea Log</p>
+    <h1>Scratchpad</h1>
+    <p>Unfiltered dumping ground for Bone House ideas as they show up. Newest entry on top, nothing here is committed to the design doc until it's been chewed on.</p>
+  </header>
+
+  <div class="log">
+
+    <article class="entry">
+      <div class="entry-meta">
+        <time datetime="2026-08-23">23 Aug 2026</time>
+        <span class="tag">theme</span>
+        <span class="tag">meta-progression</span>
+      </div>
+      <h2>Hardspace: Shipbreaker debt framing</h2>
+      <p>Reminded of Hardspace Shipbreaker — the core conceit there is the player owes the corporation a stupid amount of money. I like that idea as the thing we're working towards: you have a debt to some entity, and you pay it off a bit at a time.</p>
+      <p>The idea is probably that this will take forever — and what "forever" actually means in this game is something to explore — and each turn at the table pays off a tiny amount of debt.</p>
+      <p>Worth thinking through against the existing Debt Track / Skull mechanic in the design doc, since that's currently a danger meter within a single run, not the overarching thing owed to the House across the player's whole relationship with the game. Might be two separate debts: an in-run one (Skulls) and a meta one (the actual sum owed), or the same number wearing two hats.</p>
+    </article>
+
+    <article class="entry">
+      <div class="entry-meta">
+        <time datetime="2026-08-23">23 Aug 2026</time>
+        <span class="tag">npc</span>
+        <span class="tag">economy</span>
+      </div>
+      <h2>Black market dice dealer</h2>
+      <p>At some point the player is introduced to a shady character, a black market type dude who can sell illicit dice for use at the table or even modify the dice out of the game (weighted, invisible, etc.).</p>
+      <p>I like the idea that you meet this guy at a set point after a few rounds. He has an inventory that can be purchased from for exorbitant prices, with an inventory of stock and services that resets each turn.</p>
+      <p>Choosing to spend a currency there instead of somewhere else is another tension.</p>
+    </article>
+
+  </div>
+
+  <footer>Add more below the line as they come. Nothing here is final.</footer>
+
+</div>
+</body>
+</html>

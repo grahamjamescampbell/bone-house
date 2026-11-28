@@ -27,6 +27,13 @@ func set_empty() -> void:
 	state = State.EMPTY
 	queue_redraw()
 
+## Shows a die that is already banked with the given face (used for the dealer,
+## whose result is decided before it is revealed).
+func show_banked(new_symbol: int) -> void:
+	symbol = new_symbol
+	state = State.BANKED
+	queue_redraw()
+
 func roll(new_symbol: int) -> void:
 	symbol = new_symbol
 	state = State.SKULLED if new_symbol == Sym.Kind.SKULL else State.LIVE
@@ -45,9 +52,6 @@ func is_live() -> bool:
 func is_banked() -> bool:
 	return state == State.BANKED
 
-func is_skulled() -> bool:
-	return state == State.SKULLED
-
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if state == State.LIVE or state == State.BANKED:
@@ -58,12 +62,12 @@ func _draw() -> void:
 	var pad := 4.0
 	var rect := Rect2(Vector2(pad, pad), size - Vector2(pad * 2.0, pad * 2.0))
 
-	var outline_color := pool_color
+	var outline_color: Color = pool_color
 	var line_width := 2.0
 
 	match state:
 		State.EMPTY:
-			outline_color = Color(pool_color.r, pool_color.g, pool_color.b, 0.25)
+			outline_color = Color(pool_color, 0.25)
 		State.SKULLED:
 			outline_color = Sym.symbol_color(Sym.Kind.SKULL)
 			line_width = 2.5
