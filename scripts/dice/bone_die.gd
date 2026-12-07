@@ -1,0 +1,97 @@
+class_name BoneDie
+extends DiceRigidBody3D
+
+## The Bone House physics die: a plain box body with a separate symbol image
+## on each face, so any face can be changed at any time.
+##
+## Scene layout (scenes/dice/bone_d6.tscn):
+##   BoneDie (this)
+##     CollisionShape3D      box, resized from die_size
+##     Body                  MeshInstance3D with a BoxMesh, resized from die_size
+##     DiceSideManager       six DiceSide markers, Side_1 .. Side_6
+##       Side_N
+##         Symbol            Sprite3D showing face N's symbol
+##     NumberLabel3D         debug label the template's dice.gd expects
+##
+## Each marker's local Y axis points out of its face (that's how the
+## template's DiceSide decides which face is up), so only the markers'
+## rotations live in the scene. Positions and sizes are set here from
+## die_size, which makes resizing the die a one-number change.
+
+@export var die_size: float = 0.16
+## Corner and edge rounding, as a fraction of die_size (0 = sharp cube).
+@export_range(0.0, 0.3) var corner_radius: float = 0.12
+@export var body_color: Color = Color(0.74, 0.68, 0.56)
+## How much of a face the symbol covers (0-1).
+@export_range(0.1, 1.0) var symbol_scale: float = 0.7
+## Gap between a symbol and its face, as a fraction of die_size, to stop the
+## two flickering against each other.
+@export var symbol_lift: float = 0.01
+
+@onready var _body: MeshInstance3D = $Body
+@onready var _shape: CollisionShape3D = $CollisionShape3D
+
+func _ready() -> void:
+	super()
+	_fit_to_size()
+
+## Shows `faces[n - 1]` on face n, for n = 1..6.
+func apply_faces(faces: Array) -> void:
+	for side in sides.sides:
+		var sprite := side.get_node("Symbol") as Sprite3D
+		sprite.texture = Sym.texture(faces[side.number - 1])
+		sprite.pixel_size = die_size * symbol_scale / float(sprite.texture.get_width())
+
+## Rounded meshes and their collision shapes are built once per size/radius
+## and shared by every die, because building them takes a moment.
+static var _mesh_cache := {}
+
+func _fit_to_size() -> void:
+	var key := "%s|%s" % [die_size, corner_radius]
+	if not _mesh_cache.has(key):
+		var mesh := _rounded_box(die_size, die_size * corner_radius)
+		_mesh_cache[key] = [mesh, mesh.create_convex_shape(true, true)]
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = body_color
+	mat.roughness = 0.65
+	_body.mesh = _mesh_cache[key][0]
+	_body.material_override = mat
+	# Convex hull of the rounded mesh, so the dice tumble on their soft edges.
+	_shape.shape = _mesh_cache[key][1]
+
+	var half := die_size * 0.5
+	for side in sides.sides:
+		side.position = side.basis.y * half
+		var sprite := side.get_node("Symbol") as Sprite3D
+		sprite.position = Vector3(0.0, die_size * symbol_lift, 0.0)
+
+## A cube with rounded edges and corners: start from a finely subdivided
+## BoxMesh and pull every vertex onto a smaller inner box plus a sphere of
+## `radius` around it. Flat face centres stay where they are.
+static func _rounded_box(size: float, radius: float) -> ArrayMesh:
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE * size
+	box.subdivide_width = 24
+	box.subdivide_height = 24
+	box.subdivide_depth = 24
+	var arrays := box.get_mesh_arrays()
+	if radius <= 0.0:
+		var flat := ArrayMesh.new()
+		flat.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		return flat
+
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var inner := Vector3.ONE * (size * 0.5 - radius)
+	for i in range(verts.size()):
+		var core := verts[i].clamp(-inner, inner)
+		var n := (verts[i] - core).normalized()
+		verts[i] = core + n * radius
+		normals[i] = n
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = null   # no normal map, so tangents aren't needed
+
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

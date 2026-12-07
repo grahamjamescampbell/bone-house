@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DieItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/merchant/die_item.gd" id="1_x6he0"]
+
+[resource]
+script = ExtResource("1_x6he0")
+id = &"default_die"
+display_name = "Default die"
+description = "A standard Bone House die."
+category = 0
+currency = 0
+price = 10
+price_step = 0
+max_purchases = 0
+available = true
+sort_order = 10

@@ -1,0 +1,83 @@
+Bone House - Player Modifier Concept - Critical Hit
+
+This modifier is purchasable from The Merchant.
+
+The modifier costs 50 Favor to purchase. It is a one-time purchase.
+
+It will be available in the demo.
+
+
+THE PANEL
+
+Purchasing this modifier places a new panel on the left of the screen. The panel only exists once the modifier has been bought. The title of the panel is Critical Hit. Text is centered and large. The panel is not very large itself, and does not encroach on the dice rolling field.
+
+If necessary the dice rolling field is to be made smaller so as to fit the panel, or the panel will be semi-transparent. Options to be investigated after the first iteration is implemented.
+
+The subtitle is Bank. Text is smaller than title and has horizontal lines either side creating a break.
+
+The bottom section of the panel is three rows of three blank squares. Rows fill from the top down.
+
+The panel also holds two buttons: BANK (banks a set of three Blades) and UNLEASH (uses the Critical Hit). Both names are working names.
+
+
+BANKING BLADES
+
+A "throw" is any throw of the dice: the opening Roll, or a Push.
+
+Each row can be filled by three Blades that the player banks.
+
+To bank a row the player must have three live Blades from a single throw. If three Blades land, those dice are highlighted in a glowing VFX of some kind. For testing purposes it's enough that they have a pulsing red border.
+
+Banking is the player's choice, not automatic. When three Blades are bankable the BANK button in the panel becomes available. The player clicks it if they want to, and doesn't if they don't. If they don't, the Blades are ordinary dice and can be used as normal.
+
+The player does not click the dice to bank them. Clicking a live die already means "reserve it" and that behaviour is unchanged.
+
+The player cannot save up Blades between throws. They can only bank Blades if there are three in the same throw.
+
+Blades that have been reserved as part of the Stick mechanic do not count towards the "three in the same throw" requirement.
+
+Banking is only available before the player sticks. It is not offered if the throw is a bust (three Skulls): the bust takes priority and the hand ends.
+
+One press of BANK banks one row, three Blades at a time. The player cannot bank more than 3 Blades with a single press. If 6 or 9 Blades land in the same throw, the player presses BANK again for each further row (the remaining Blades keep pulsing until they are banked or used).
+
+If more than three live Blades land (4 or 5, say), the first three from the left are banked. Choosing which dice to bank is not part of this iteration. It may be added later, for example so a player can keep a die in play because they are hoping for a special face on it that also happens to have a Blade.
+
+Banking the Blades removes the three dice from that hand's results, leaving the player with three fewer dice outcomes to use. The dice disappear from view in the dice tray and show as empty slots in the player's row, and the three Blades appear in the bank.
+
+The removed dice come back at the start of the next hand, not on the next Push. The banked results remain banked. It's important that the result is what's banked, not the actual dice.
+
+Blades that have been banked remain banked until used, or until the table session ends (see below).
+
+
+KEEPING AND USING BANKED BLADES
+
+Banked Blades last for the current table session only. They carry over from hand to hand, but never to another table. When the table ends, whether the player wins or loses, the panel is cleared.
+
+Banked Blades can only be used in one of two ways:
+
+During a table session:
+
+If all three rows are filled the player can use the Critical Hit with the UNLEASH button, dealing an unblockable hit to the opponent equal to 50% of the opponent's max health. This spends all three rows, and the panel clears.
+
+Using it is a free action. It does not use up the player's turn and the hand carries on. The player can use it at any point during their own turn, including before rolling, but not while a clash is playing out. If the hit reduces the opponent to 0 health, the table is won immediately.
+
+At the end of the table session:
+
+If all three rows are filled and have not been used when the table ends, the player gets a payout of Coin. The payout is 100 Coin if the player won the table and 25 Coin if they lost it. Both numbers are placeholders to be tuned. Using the Critical Hit during the table spends the rows, so there is no payout: the player has to choose between the hit now and the payout later.
+
+Rows that are only partly filled when the table ends pay nothing and are cleared.
+
+(The currency is called Coin in the game. Where earlier notes said "gold", this means Coin.)
+
+
+FEEDBACK
+
+When the three rows have been filled the Critical Hit text at the top of the panel changes to a golden colour and a VFX plays, some kind of subtle fire effect or other. For now it's enough that the panel's border pulses red.
+
+
+ASSUMED, NOT YET CONFIRMED
+
+- The modifier lasts for the whole run once bought. Restarting the run removes it and it has to be bought again.
+- 50% of max health is rounded to the nearest whole number (10 on a 20 health opponent, 15 on a 30 health boss).
+- The Critical Hit is available whenever the player is not in the middle of a clash and the table is not over, including between hands.
+- The 3D dice themselves do not glow yet. The pulsing red border is on the dice in the player's row.

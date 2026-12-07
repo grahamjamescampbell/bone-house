@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MerchantItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/merchant/merchant_item.gd" id="1_xv7s5"]
+
+[resource]
+script = ExtResource("1_xv7s5")
+id = &"dice_fragments"
+display_name = "Dice fragments"
+description = "Material for building dice."
+category = 1
+currency = 0
+price = 0
+price_step = 0
+max_purchases = 0
+available = false
+sort_order = 30

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="HandSlotItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/merchant/hand_slot_item.gd" id="1_6qtdi"]
+
+[resource]
+script = ExtResource("1_6qtdi")
+id = &"hand_slot"
+display_name = "Bigger hand (+1)"
+description = "Roll one more die each hand."
+category = 2
+currency = 1
+price = 5
+price_step = 5
+max_purchases = 5
+available = true
+sort_order = 100

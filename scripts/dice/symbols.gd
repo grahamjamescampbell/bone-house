@@ -30,3 +30,16 @@ static func roll(rng: RandomNumberGenerator) -> int:
 
 static func symbol_color(kind: int) -> Color:
 	return COLORS.get(kind, Color.WHITE)
+
+## Face art for the 3D dice: one image per symbol, so any face on any die can
+## show any symbol. Swap a file in assets/symbols/ to restyle every die at once.
+const TEXTURE_PATHS := {
+	Kind.COIN: "res://assets/symbols/coin.png",
+	Kind.BLADE: "res://assets/symbols/blade.png",
+	Kind.WARD: "res://assets/symbols/ward.png",
+	Kind.FAVOR: "res://assets/symbols/favor.png",
+	Kind.SKULL: "res://assets/symbols/skull.png",
+}
+
+static func texture(kind: int) -> Texture2D:
+	return load(TEXTURE_PATHS[kind]) as Texture2D

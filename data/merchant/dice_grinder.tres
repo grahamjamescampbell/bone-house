@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MerchantItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/merchant/merchant_item.gd" id="1_l7gng"]
+
+[resource]
+script = ExtResource("1_l7gng")
+id = &"dice_grinder"
+display_name = "Dice grinder"
+description = "Grind unwanted dice into materials."
+category = 2
+currency = 1
+price = 0
+price_step = 0
+max_purchases = 0
+available = false
+sort_order = 120

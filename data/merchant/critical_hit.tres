@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ModifierItem" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/merchant/modifier_item.gd" id="1_8rj56"]
+
+[resource]
+script = ExtResource("1_8rj56")
+modifier_id = &"critical_hit"
+id = &"critical_hit"
+display_name = "Critical Hit"
+description = "Bank sets of three Blades for an unblockable hit."
+category = 3
+currency = 1
+price = 50
+price_step = 0
+max_purchases = 1
+available = true
+sort_order = 110

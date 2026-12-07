@@ -1,0 +1,8 @@
+[gd_scene load_steps=0 format=3 uid="uid://varphnu7331i"]
+
+[node name="NumberLabel3D" type="Label3D"]
+billboard = 1
+no_depth_test = true
+text = "99"
+font_size = 20
+outline_size = 8

@@ -1,0 +1,25 @@
+[gd_scene load_steps=7 format=3 uid="uid://bxe4w7kt1ipx2"]
+
+[ext_resource type="PhysicsMaterial" uid="uid://cpjrm8vctwswg" path="res://assets/models/dice/dice_physics_material.tres" id="1_i4e18"]
+[ext_resource type="Script" uid="uid://bayreosahmmh" path="res://components/dice.gd" id="1_yy3aw"]
+[ext_resource type="PackedScene" uid="uid://r8h183y8trxa" path="res://assets/models/dice/d6/d6_col.gltf" id="2_fynse"]
+[ext_resource type="PackedScene" uid="uid://w33y0xud3nqk" path="res://assets/models/dice/d6/d6_free.gltf" id="3_e12ne"]
+[ext_resource type="PackedScene" uid="uid://bj6dtkthucwky" path="res://assets/models/dice/d6/d6_sides.gltf" id="4_ibkmh"]
+[ext_resource type="PackedScene" uid="uid://varphnu7331i" path="res://scenes/dice_number_label_3d.tscn" id="5_x2kp2"]
+
+[node name="Dice" type="RigidBody3D"]
+mass = 0.19
+physics_material_override = ExtResource("1_i4e18")
+script = ExtResource("1_yy3aw")
+metadata/_edit_group_ = true
+
+[node name="CollisionShape3D" parent="." instance=ExtResource("2_fynse")]
+
+[node name="d6_low" parent="." instance=ExtResource("3_e12ne")]
+
+[node name="DiceSideManager" parent="." instance=ExtResource("4_ibkmh")]
+unique_name_in_owner = true
+
+[node name="NumberLabel3D" parent="." instance=ExtResource("5_x2kp2")]
+unique_name_in_owner = true
+visible = false

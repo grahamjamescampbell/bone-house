@@ -1,0 +1,90 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/dice/bone_die.gd" id="1_die"]
+[ext_resource type="PhysicsMaterial" path="res://assets/models/dice/dice_physics_material.tres" id="2_mat"]
+[ext_resource type="Script" path="res://components/dice/side_manager.gd" id="3_mgr"]
+[ext_resource type="Script" path="res://components/dice/side.gd" id="4_side"]
+[ext_resource type="PackedScene" path="res://scenes/dice_number_label_3d.tscn" id="5_lbl"]
+
+[node name="BoneDie" type="RigidBody3D"]
+mass = 0.19
+physics_material_override = ExtResource("2_mat")
+script = ExtResource("1_die")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="."]
+
+[node name="DiceSideManager" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("3_mgr")
+
+[node name="Side_1" type="Marker3D" parent="DiceSideManager"]
+rotation_degrees = Vector3(0, 0, 0)
+script = ExtResource("4_side")
+number = 1
+
+[node name="Symbol" type="Sprite3D" parent="DiceSideManager/Side_1"]
+rotation_degrees = Vector3(-90, 0, 0)
+shaded = true
+alpha_cut = 2
+texture_filter = 3
+
+[node name="Side_2" type="Marker3D" parent="DiceSideManager"]
+rotation_degrees = Vector3(90, 0, 0)
+script = ExtResource("4_side")
+number = 2
+
+[node name="Symbol" type="Sprite3D" parent="DiceSideManager/Side_2"]
+rotation_degrees = Vector3(-90, 0, 0)
+shaded = true
+alpha_cut = 2
+texture_filter = 3
+
+[node name="Side_3" type="Marker3D" parent="DiceSideManager"]
+rotation_degrees = Vector3(0, 0, -90)
+script = ExtResource("4_side")
+number = 3
+
+[node name="Symbol" type="Sprite3D" parent="DiceSideManager/Side_3"]
+rotation_degrees = Vector3(-90, 0, 0)
+shaded = true
+alpha_cut = 2
+texture_filter = 3
+
+[node name="Side_4" type="Marker3D" parent="DiceSideManager"]
+rotation_degrees = Vector3(0, 0, 90)
+script = ExtResource("4_side")
+number = 4
+
+[node name="Symbol" type="Sprite3D" parent="DiceSideManager/Side_4"]
+rotation_degrees = Vector3(-90, 0, 0)
+shaded = true
+alpha_cut = 2
+texture_filter = 3
+
+[node name="Side_5" type="Marker3D" parent="DiceSideManager"]
+rotation_degrees = Vector3(-90, 0, 0)
+script = ExtResource("4_side")
+number = 5
+
+[node name="Symbol" type="Sprite3D" parent="DiceSideManager/Side_5"]
+rotation_degrees = Vector3(-90, 0, 0)
+shaded = true
+alpha_cut = 2
+texture_filter = 3
+
+[node name="Side_6" type="Marker3D" parent="DiceSideManager"]
+rotation_degrees = Vector3(180, 0, 0)
+script = ExtResource("4_side")
+number = 6
+
+[node name="Symbol" type="Sprite3D" parent="DiceSideManager/Side_6"]
+rotation_degrees = Vector3(-90, 0, 0)
+shaded = true
+alpha_cut = 2
+texture_filter = 3
+
+[node name="NumberLabel3D" parent="." instance=ExtResource("5_lbl")]
+unique_name_in_owner = true
+visible = false

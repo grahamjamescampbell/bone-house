@@ -6,12 +6,15 @@ extends Control
 
 signal clicked(id: int)
 
-enum State { EMPTY, LIVE, BANKED, SKULLED }
+enum State { EMPTY, LIVE, BANKED, SKULLED, REMOVED }
 
 var id: int = 0
 var symbol: int = -1
 var state: int = State.EMPTY
 var pool_color: Color = Color(0.35, 0.95, 0.55)
+## True while this die is one of a set that can be banked (a pulsing red border).
+var highlighted := false
+var _pulse_time := 0.0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(76, 76)
@@ -32,6 +35,24 @@ func set_empty() -> void:
 func show_banked(new_symbol: int) -> void:
 	symbol = new_symbol
 	state = State.BANKED
+	queue_redraw()
+
+## Takes the die out of this hand's results (it was banked elsewhere). It looks
+## like an empty slot until the next hand restores it.
+func remove_from_results() -> void:
+	state = State.REMOVED
+	queue_redraw()
+
+func set_highlight(on: bool) -> void:
+	if on == highlighted:
+		return
+	highlighted = on
+	_pulse_time = 0.0
+	set_process(on)
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	_pulse_time += delta
 	queue_redraw()
 
 func roll(new_symbol: int) -> void:
@@ -66,7 +87,7 @@ func _draw() -> void:
 	var line_width := 2.0
 
 	match state:
-		State.EMPTY:
+		State.EMPTY, State.REMOVED:
 			outline_color = Color(pool_color, 0.25)
 		State.SKULLED:
 			outline_color = Sym.symbol_color(Sym.Kind.SKULL)
@@ -77,7 +98,11 @@ func _draw() -> void:
 
 	draw_rect(rect, outline_color, false, line_width)
 
-	if state == State.EMPTY:
+	if highlighted:
+		var alpha := 0.55 + 0.45 * sin(_pulse_time * 6.0)
+		draw_rect(rect.grow(2.0), Color(1.0, 0.15, 0.15, alpha), false, 3.5)
+
+	if state == State.EMPTY or state == State.REMOVED:
 		return
 
 	var center := size / 2.0
