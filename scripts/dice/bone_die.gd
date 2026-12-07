@@ -33,6 +33,7 @@ extends DiceRigidBody3D
 
 func _ready() -> void:
 	super()
+	set_process(false)
 	_fit_to_size()
 
 ## Shows `faces[n - 1]` on face n, for n = 1..6.
@@ -41,6 +42,42 @@ func apply_faces(faces: Array) -> void:
 		var sprite := side.get_node("Symbol") as Sprite3D
 		sprite.texture = Sym.texture(faces[side.number - 1])
 		sprite.pixel_size = die_size * symbol_scale / float(sprite.texture.get_width())
+
+## Lights the die's body from within in `color` so the player can see what state
+## it is in (kept, skulled...). An alpha of 0 turns the light off.
+func set_mark(color: Color) -> void:
+	_mark = color
+	_apply_look()
+
+## Pulses the die red: it is one of the dice that can be banked right now.
+func set_pulse(on: bool) -> void:
+	if on == _pulsing:
+		return
+	_pulsing = on
+	_pulse_time = 0.0
+	set_process(on)
+	_apply_look()
+
+func _process(delta: float) -> void:
+	_pulse_time += delta
+	_apply_look()
+
+var _mark := Color(0, 0, 0, 0)
+var _pulsing := false
+var _pulse_time := 0.0
+
+func _apply_look() -> void:
+	var mat := _body.material_override as StandardMaterial3D
+	var tint := _mark
+	var amount := 0.65
+	if _pulsing:
+		tint = Color(1.0, 0.15, 0.15)
+		amount = 0.2 + 0.4 * (0.5 + 0.5 * sin(_pulse_time * 6.0))
+	var lit := tint.a > 0.0
+	mat.albedo_color = body_color.lerp(tint, amount) if lit else body_color
+	mat.emission_enabled = lit
+	mat.emission = Color(tint.r, tint.g, tint.b)
+	mat.emission_energy_multiplier = 0.25
 
 ## Rounded meshes and their collision shapes are built once per size/radius
 ## and shared by every die, because building them takes a moment.

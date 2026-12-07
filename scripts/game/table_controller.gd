@@ -60,11 +60,11 @@ var dealer_skulls := 0
 var player_dice: Array[DieVisual] = []
 var dealer_dice: Array[DieVisual] = []
 var player_banked := {}
-## The dice thrown in the tray's latest throw, in the order they were thrown,
-## so a die banked into the Critical Hit panel can be taken out of the tray.
-var tray_owners: Array[DieVisual] = []
 ## Rows of the Critical Hit panel that are full this table session (0 to CRIT_ROWS).
 var crit_rows := 0
+
+## Debug only: every die the player throws comes up Blade (see DebugPanel).
+var debug_force_blades := false
 
 var hand_rolled := false
 var game_over := false
@@ -82,6 +82,7 @@ var dealer_title: Label
 var battlefield: Control
 var tray: DiceTray
 var crit_panel: CriticalHitPanel
+var debug_panel: DebugPanel
 var player_row: HBoxContainer
 
 var roll_btn: Button
@@ -124,7 +125,7 @@ func _begin_sitting() -> void:
 	crit_rows = 0
 	run.fill_hand()
 	if player_dice.size() != run.hand.size():
-		_fill_row(player_row, player_dice, run.hand.size(), PLAYER_COLOR, _on_player_die_clicked)
+		_fill_row(player_row, player_dice, run.hand.size(), PLAYER_COLOR)
 	player_max_hp = RunState.PLAYER_HP
 	dealer_max_hp = run.opponent_hp()
 	player_hp = player_max_hp
@@ -244,6 +245,8 @@ func _build_ui() -> void:
 
 	tray = DiceTray.new()
 	tray.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tray.die_clicked.connect(_on_player_die_clicked)
+	tray.set_pick_filter(_can_toggle_die)
 	battlefield.add_child(tray)
 
 	root.add_child(HSeparator.new())
@@ -257,7 +260,7 @@ func _build_ui() -> void:
 
 	# Player area
 	player_row = _make_dice_row(root)
-	_fill_row(player_row, player_dice, run.hand.size(), PLAYER_COLOR, _on_player_die_clicked)
+	_fill_row(player_row, player_dice, run.hand.size(), PLAYER_COLOR)
 
 	var player_header := _make_header(root)
 	player_header.add_child(UIStyle.label("YOU", 22, PLAYER_COLOR, false))
@@ -284,6 +287,32 @@ func _build_ui() -> void:
 	crit_panel.bank_pressed.connect(_on_crit_bank_pressed)
 	crit_panel.use_pressed.connect(_on_crit_use_pressed)
 	_add_side_panel(crit_panel)
+
+	if OS.is_debug_build():
+		_build_debug_panel()
+
+## Debug-build only: the developer switches in the top-right corner.
+func _build_debug_panel() -> void:
+	debug_panel = DebugPanel.new()
+	debug_panel.critical_hit_toggled.connect(_on_debug_critical_hit)
+	debug_panel.force_blades_toggled.connect(func(on: bool) -> void: debug_force_blades = on)
+	var layer := MarginContainer.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_theme_constant_override("margin_top", 12)
+	layer.add_theme_constant_override("margin_right", 12)
+	add_child(layer)
+	debug_panel.size_flags_horizontal = Control.SIZE_SHRINK_END
+	debug_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	layer.add_child(debug_panel)
+
+func _on_debug_critical_hit(enabled: bool) -> void:
+	if enabled:
+		run.add_modifier(RunState.MOD_CRITICAL_HIT)
+	else:
+		run.remove_modifier(RunState.MOD_CRITICAL_HIT)
+		crit_rows = 0
+	_refresh_all()
 
 ## Floats a panel at the left edge of the table, vertically centred, drawn over
 ## the table without taking space from the dice field or blocking clicks around it.
@@ -374,10 +403,15 @@ func _roll_player_dice(dice: Array[DieVisual]) -> void:
 	message_label.text = "The bones are cast..."
 	_refresh_all()
 	var defs: Array[DieDef] = []
+	var keys: Array[int] = []
 	for dv in dice:
-		defs.append(run.hand_def(dv.id))
-	var numbers: Array[int] = await tray.roll(defs)
-	tray_owners = dice.duplicate()
+		var def := run.hand_def(dv.id)
+		if debug_force_blades:
+			def = def.copy()
+			def.faces.fill(Sym.Kind.BLADE)    # a fake throw that still rolls real dice
+		defs.append(def)
+		keys.append(dv.id)
+	var numbers: Array[int] = await tray.roll(defs, keys)
 	for i in range(dice.size()):
 		var face: int = defs[i].symbol_for(numbers[i])
 		dice[i].roll(face)
@@ -397,7 +431,7 @@ func _on_roll_pressed() -> void:
 	await _roll_player_dice(player_dice.duplicate())
 	if _check_player_bust():
 		return
-	message_label.text = "Bank what you like, push the rest, or stick."
+	message_label.text = "Click dice to keep them (click again to take one back), push the rest, or stick."
 	_refresh_all()
 
 func _on_push_pressed() -> void:
@@ -429,11 +463,36 @@ func _check_player_bust() -> bool:
 		_refresh_all()
 	return true
 
+## Whether clicking player die `id` in the tray would do anything right now:
+## a live die can be kept and a kept die taken back, until the player sticks or
+## busts. Skulled dice can't be touched.
+func _can_toggle_die(id: int) -> bool:
+	if game_over or awaiting_continue or animating or not hand_rolled:
+		return false
+	return id < player_dice.size() and (player_dice[id].is_live() or player_dice[id].is_banked())
+
+## The player clicked a die in the tray: a live die is kept (it slides onto the
+## rail and isn't pushed again); a kept die goes back on the table, live again.
 func _on_player_die_clicked(id: int) -> void:
-	if game_over or awaiting_continue or animating:
+	if not _can_toggle_die(id):
 		return
 	player_dice[id].toggle_bank()
+	if player_dice[id].is_banked():
+		tray.move_to_rail(id)
+	else:
+		tray.release_from_rail(id)
 	_refresh_all()
+
+## Lights each die in the tray to match its state: green once kept, red if it
+## came up a Skull.
+func _refresh_tray_marks() -> void:
+	for dv in player_dice:
+		var mark := Color(0, 0, 0, 0)
+		if dv.is_banked():
+			mark = Color(0.2, 1.0, 0.4)
+		elif dv.state == DieVisual.State.SKULLED:
+			mark = Color(1.0, 0.15, 0.15)
+		tray.set_die_mark(dv.id, mark)
 
 func _on_stick_pressed() -> void:
 	if game_over or not hand_rolled or animating:
@@ -750,9 +809,11 @@ func _crit_bank_candidates() -> Array[DieVisual]:
 
 func _refresh_critical_hit() -> void:
 	crit_panel.visible = run.has_modifier(RunState.MOD_CRITICAL_HIT)
+	if debug_panel:
+		debug_panel.set_critical_hit(crit_panel.visible)
 	var candidates := _crit_bank_candidates()
 	for dv in player_dice:
-		dv.set_highlight(candidates.has(dv))
+		tray.set_die_pulse(dv.id, candidates.has(dv))
 	crit_panel.set_rows(crit_rows)
 	crit_panel.set_bank_enabled(not candidates.is_empty())
 	crit_panel.set_use_enabled(crit_rows >= RunState.CRIT_ROWS and not game_over and not animating)
@@ -764,9 +825,7 @@ func _on_crit_bank_pressed() -> void:
 	if candidates.is_empty():
 		return
 	for dv in candidates:
-		var index := tray_owners.find(dv)
-		if index >= 0:
-			tray.remove_die(index)
+		tray.remove_die(dv.id)
 		dv.remove_from_results()
 	crit_rows += 1
 	message_label.text = "Three Blades banked for the Critical Hit (%d of %d rows)." % [crit_rows, RunState.CRIT_ROWS]
@@ -812,6 +871,7 @@ func _refresh_all() -> void:
 	dealer_skulls_label.text = "House skulls: %s" % _skull_pips(dealer_skulls)
 
 	_refresh_critical_hit()
+	_refresh_tray_marks()
 
 	var locked := game_over or animating
 	roll_btn.text = "CONTINUE" if awaiting_continue else "ROLL"

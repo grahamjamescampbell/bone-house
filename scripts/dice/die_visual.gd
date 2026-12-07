@@ -1,8 +1,8 @@
 class_name DieVisual
 extends Control
 
-## A single die, drawn as vector line-art (no sprites). Click to bank/unbank
-## once it has a result. Skulled dice lock themselves and cannot be clicked.
+## A single die, drawn as vector line-art (no sprites): the read-out of one
+## die's result. The player clicks the 3D dice in the tray, not these.
 
 signal clicked(id: int)
 
@@ -12,9 +12,6 @@ var id: int = 0
 var symbol: int = -1
 var state: int = State.EMPTY
 var pool_color: Color = Color(0.35, 0.95, 0.55)
-## True while this die is one of a set that can be banked (a pulsing red border).
-var highlighted := false
-var _pulse_time := 0.0
 
 func _init() -> void:
 	custom_minimum_size = Vector2(76, 76)
@@ -41,18 +38,6 @@ func show_banked(new_symbol: int) -> void:
 ## like an empty slot until the next hand restores it.
 func remove_from_results() -> void:
 	state = State.REMOVED
-	queue_redraw()
-
-func set_highlight(on: bool) -> void:
-	if on == highlighted:
-		return
-	highlighted = on
-	_pulse_time = 0.0
-	set_process(on)
-	queue_redraw()
-
-func _process(delta: float) -> void:
-	_pulse_time += delta
 	queue_redraw()
 
 func roll(new_symbol: int) -> void:
@@ -98,9 +83,6 @@ func _draw() -> void:
 
 	draw_rect(rect, outline_color, false, line_width)
 
-	if highlighted:
-		var alpha := 0.55 + 0.45 * sin(_pulse_time * 6.0)
-		draw_rect(rect.grow(2.0), Color(1.0, 0.15, 0.15, alpha), false, 3.5)
 
 	if state == State.EMPTY or state == State.REMOVED:
 		return

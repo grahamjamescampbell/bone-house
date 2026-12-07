@@ -168,3 +168,6 @@ func has_modifier(modifier_id: StringName) -> bool:
 func add_modifier(modifier_id: StringName) -> void:
 	if not modifiers.has(modifier_id):
 		modifiers.append(modifier_id)
+
+func remove_modifier(modifier_id: StringName) -> void:
+	modifiers.erase(modifier_id)

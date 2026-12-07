@@ -4,22 +4,25 @@ extends PanelContainer
 ## The Critical Hit panel (design-docs/modifier-damage-critical-hit.txt): a small
 ## panel on the left of the table with three rows of three squares. The player
 ## banks sets of three Blades into the rows; once all three rows are full the
-## title turns gold and the Critical Hit can be used. This is only the display
-## and its two buttons; the rules live in TableController, which also places the
-## panel (see TableController._add_side_panel).
+## title pulses gold and clicking it unleashes the Critical Hit. This is only the
+## display, the BANK button and the title click; the rules live in
+## TableController, which also places the panel (see
+## TableController._add_side_panel).
 
 signal bank_pressed
 signal use_pressed
 
 const GOLD_TITLE := Color(1.0, 0.82, 0.25)
+const DIM_GOLD_TITLE := Color(0.62, 0.5, 0.15)
+const PULSE_RED := Color(1.0, 0.15, 0.15)
 const PLAIN_TITLE := Color(0.92, 0.92, 0.88)
 const SLOT_SIZE := 36.0
 
 var _title: Label
 var _slots: Array[Panel] = []        # row-major, ROWS * SET_SIZE of them
 var _bank_btn: Button
-var _use_btn: Button
 var _style: StyleBoxFlat
+var _use_enabled := false
 var _full := false
 var _pulse_time := 0.0
 
@@ -39,6 +42,8 @@ func _ready() -> void:
 	add_child(box)
 
 	_title = UIStyle.label("Critical Hit", 28, PLAIN_TITLE)
+	_title.mouse_filter = Control.MOUSE_FILTER_STOP
+	_title.gui_input.connect(_on_title_input)
 	box.add_child(_title)
 
 	# Subtitle with a horizontal line either side.
@@ -68,10 +73,8 @@ func _ready() -> void:
 
 	_bank_btn = UIStyle.button("BANK", UIStyle.GOOD, Vector2(0, 34), 15)
 	_bank_btn.pressed.connect(func() -> void: bank_pressed.emit())
+	_bank_btn.draw.connect(_draw_bank_pulse)
 	box.add_child(_bank_btn)
-	_use_btn = UIStyle.button("UNLEASH", UIStyle.GOLD, Vector2(0, 34), 15)
-	_use_btn.pressed.connect(func() -> void: use_pressed.emit())
-	box.add_child(_use_btn)
 
 	set_rows(0)
 	set_bank_enabled(false)
@@ -103,19 +106,42 @@ func set_rows(rows: int) -> void:
 	for i in range(_slots.size()):
 		(_slots[i].get_child(0) as TextureRect).visible = i < rows * RunState.CRIT_SET_SIZE
 	_full = rows >= RunState.CRIT_ROWS
-	_title.add_theme_color_override("font_color", GOLD_TITLE if _full else PLAIN_TITLE)
-	set_process(_full)
 	if not _full:
-		_style.border_color = Color(0.45, 0.45, 0.45)
+		_title.add_theme_color_override("font_color", PLAIN_TITLE)
+	_update_processing()
 
 func set_bank_enabled(enabled: bool) -> void:
 	_bank_btn.disabled = not enabled
+	_bank_btn.queue_redraw()
+	_update_processing()
 
+## Whether clicking the (full) title will unleash the Critical Hit right now.
 func set_use_enabled(enabled: bool) -> void:
-	_use_btn.disabled = not enabled
+	_use_enabled = enabled
+	_title.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if enabled else Control.CURSOR_ARROW
+	_title.tooltip_text = "Click to unleash" if enabled else ""
 
-## While all rows are full the panel's border pulses red.
+func _on_title_input(event: InputEvent) -> void:
+	var click := event as InputEventMouseButton
+	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT and _full and _use_enabled:
+		use_pressed.emit()
+
+func _update_processing() -> void:
+	set_process(_full or not _bank_btn.disabled)
+
+## Pulses the title gold while the bank is full and a red frame around BANK
+## while three Blades can be banked (the same red as the dice).
 func _process(delta: float) -> void:
 	_pulse_time += delta
-	var t := 0.5 + 0.5 * sin(_pulse_time * 5.0)
-	_style.border_color = Color(0.45, 0.45, 0.45).lerp(Color(1.0, 0.2, 0.2), t)
+	if _full:
+		var t := 0.5 + 0.5 * sin(_pulse_time * 5.0)
+		_title.add_theme_color_override("font_color", DIM_GOLD_TITLE.lerp(GOLD_TITLE, t))
+	if not _bank_btn.disabled:
+		_bank_btn.queue_redraw()
+
+func _draw_bank_pulse() -> void:
+	if _bank_btn.disabled:
+		return
+	var alpha := 0.55 + 0.45 * sin(_pulse_time * 6.0)
+	var rect := Rect2(Vector2.ZERO, _bank_btn.size)
+	_bank_btn.draw_rect(rect.grow(2.0), Color(PULSE_RED, alpha), false, 3.5)
