@@ -56,11 +56,12 @@ func _add_button(row: Control, text: String, color: Color, pressed_signal: Signa
 	row.add_child(btn)
 	return btn
 
-func present(title: String, lines: Array[String], next_text: String, can_sit: bool, merchant_open: bool) -> void:
+func present(title: String, lines: Array[String], next_text: String, can_sit: bool, merchant_open: bool, sit_text := "SIT AT THE TABLE") -> void:
 	_title.text = title
 	_lines.text = "\n".join(PackedStringArray(lines))
 	_next.text = next_text
 	_sit_btn.visible = can_sit
+	_sit_btn.text = sit_text
 	_merchant_btn.visible = merchant_open
 	show()
 

@@ -17,6 +17,10 @@ const BOSS_HP := 30           # PLACEHOLDER: a "more powerful opponent"
 const STARTING_DEBT := 1000   # PLACEHOLDER: "a huge amount of debt"
 const WIN_BONUS_BASE := 3     # PLACEHOLDER: small bonus for beating an opponent, rising each table
 const BOSS_WINNINGS := 30     # PLACEHOLDER: "significant winnings"
+## Debt borrowed to sit at a lost table again, by floor, table and how many
+## retries that table has had (see BuyInScale; tune it in
+## data/economy/retry_buy_in.tres).
+const RETRY_SCALE: BuyInScale = preload("res://data/economy/retry_buy_in.tres")
 
 const HAND_SIZE := 5          # starting hand size, and the number of starter dice
 
@@ -34,9 +38,12 @@ const CRIT_BANK_PAYOUT_LOSS := 25   # PLACEHOLDER: Coin for full rows when the t
 var coin := 0
 var favor := 0
 var debt := STARTING_DEBT
+var floor_index := 0              # 0-based; only the first floor exists so far
 var table_index := 0              # 0-based; equal to TABLES_PER_FLOOR means the boss table
 var floor_complete := false
 var matches_played := 0           # the Merchant unlocks after the first match
+var retry_pending := false        # the last table was lost: sitting again costs a borrowed buy-in
+var retries_this_table := 0       # buy-ins already borrowed for the current table
 
 var library: Array[DieDef] = []   # every die the player owns, each its own DieDef
 var hand_size := HAND_SIZE        # how many dice the hand can hold
@@ -84,9 +91,28 @@ func beat_table() -> Dictionary:
 	else:
 		die.display_name = "Die from %s" % opponent_name().capitalize()
 		table_index += 1
+	retry_pending = false
+	retries_this_table = 0
 	coin += bonus
 	add_die(die)
 	return {"bonus": bonus, "die": die.display_name}
+
+## The player lost the table and left it. Sitting down at it again means
+## borrowing the buy-in (see borrow_buy_in()).
+func lose_table() -> void:
+	retry_pending = true
+
+## What the next retry of the current table costs.
+func buy_in_cost() -> int:
+	return RETRY_SCALE.cost(retries_this_table, table_index, floor_index)
+
+## Takes the buy-in for another go at a lost table: the House lends it, so it is
+## added to the debt (no Coin changes hands). Does nothing if no buy-in is owed.
+func borrow_buy_in() -> void:
+	if retry_pending:
+		debt += buy_in_cost()
+		retries_this_table += 1
+		retry_pending = false
 
 # ------------------------------------------------------------------- wallet --
 

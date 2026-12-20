@@ -54,7 +54,6 @@ var _dice := {}                    # key (int) -> DiceRigidBody3D
 var _floor_body: StaticBody3D
 var _rail_mesh: PlaneMesh
 var _rail: Array[int] = []         # keys of the kept dice, in the order they were kept
-var _off_rail := {}                # key -> Transform3D the die had before it went on the rail
 var _wall_body: StaticBody3D
 ## Called with a die's key; true if clicking that die would do something now.
 var _pick_filter := Callable()
@@ -81,7 +80,6 @@ func clear() -> void:
 			d.queue_free()
 	_dice.clear()
 	_rail.clear()
-	_off_rail.clear()
 
 ## Takes the die with this key out of the tray (used when its result has been
 ## banked elsewhere).
@@ -90,57 +88,18 @@ func remove_die(key: int) -> void:
 	if d and is_instance_valid(d):
 		d.queue_free()
 	_dice.erase(key)
-	_off_rail.erase(key)
 	if _rail.has(key):
 		_rail.erase(key)
 		_arrange_rail()
 
 ## Slides the die with this key onto the rail at the front of the tray, after
-## the dice already there. It stays there until release_from_rail() or the tray
-## is cleared.
+## the dice already there. A die on the rail is locked: it stays there until the
+## tray is cleared.
 func move_to_rail(key: int) -> void:
 	if not _dice.has(key) or _rail.has(key):
 		return
-	_off_rail[key] = (_dice[key] as DiceRigidBody3D).global_transform
 	_rail.append(key)
 	_arrange_rail()
-
-## Takes a kept die back off the rail and puts it down on the table again, where
-## it was before (or the nearest free spot if another die is there now).
-func release_from_rail(key: int) -> void:
-	if not _rail.has(key):
-		return
-	var d: DiceRigidBody3D = _dice[key]
-	var back: Transform3D = _off_rail[key]
-	back.origin = _free_spot(back.origin, key)
-	_rail.erase(key)
-	_off_rail.erase(key)
-	_move_die(d, d.global_transform, back)
-	_arrange_rail()
-
-## The point nearest `wish` (on the table, off the rail) that is clear of every
-## other die.
-func _free_spot(wish: Vector3, key: int) -> Vector3:
-	var gap := 0.2
-	var best := wish
-	var best_score := INF
-	var steps := 24
-	for ix in range(steps + 1):
-		for iz in range(steps + 1):
-			var p := Vector3(
-				lerpf(-_half_w + 0.15, _half_w - 0.15, float(ix) / steps), wish.y,
-				lerpf(-_half_d + 0.15, _half_d - rail_depth - 0.1, float(iz) / steps))
-			var clear := true
-			for other_key: int in _dice:
-				if other_key != key and not _rail.has(other_key) \
-						and (_dice[other_key] as Node3D).global_position.distance_to(p) < gap:
-					clear = false
-					break
-			var score := p.distance_to(wish)
-			if clear and score < best_score:
-				best_score = score
-				best = p
-	return best
 
 ## Pulses a die red (it is one of the dice that can be banked now).
 func set_die_pulse(key: int, on: bool) -> void:
@@ -160,12 +119,12 @@ func _arrange_rail() -> void:
 
 ## Slides a resting die from one transform to another with a small hop.
 func _move_die(d: DiceRigidBody3D, from: Transform3D, to: Transform3D) -> void:
-	var tween := create_tween()
+	# Bound to the die, so the move simply stops if the die is removed meanwhile.
+	var tween := d.create_tween()
 	tween.tween_method(func(t: float) -> void:
-		if is_instance_valid(d):
-			var lifted := from.interpolate_with(to, t)
-			lifted.origin.y += sin(t * PI) * 0.08
-			d.global_transform = lifted
+		var lifted := from.interpolate_with(to, t)
+		lifted.origin.y += sin(t * PI) * 0.08
+		d.global_transform = lifted
 	, 0.0, 1.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 ## `basis` turned about the vertical axis to the nearest quarter turn, so a die
@@ -182,6 +141,14 @@ func set_die_mark(key: int, color: Color) -> void:
 	var d: DiceRigidBody3D = _dice.get(key)
 	if d is BoneDie:
 		(d as BoneDie).set_mark(color)
+
+## Where the die with this key is on screen (the centre of its top, in global
+## coordinates), or the centre of the tray if there is no such die.
+func screen_position_of(key: int) -> Vector2:
+	var d: DiceRigidBody3D = _dice.get(key)
+	if d == null or _camera == null:
+		return global_position + size * 0.5
+	return global_position + _camera.unproject_position(d.global_position)
 
 ## `filter` is called with a die's key and returns whether it can be clicked now.
 func set_pick_filter(filter: Callable) -> void:

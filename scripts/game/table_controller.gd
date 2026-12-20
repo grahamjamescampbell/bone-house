@@ -36,6 +36,7 @@ const BEAT := 0.5
 const STRIKE_TIME := 0.38
 const FADE_TIME := 0.22
 const FLASH_TIME := 0.08
+const RAIL_TIME := 0.35                # how long a die takes to slide onto the tray's rail (DiceTray)
 const FLOW_TIME := MOVE_TIME + 0.1     # a currency die travelling to its counter
 const FLOW_STAGGER := 0.15
 const AWAY_SCREEN_DELAY := 1.4         # how long the final message stays up
@@ -83,7 +84,10 @@ var battlefield: Control
 var tray: DiceTray
 var crit_panel: CriticalHitPanel
 var debug_panel: DebugPanel
-var player_row: HBoxContainer
+## Holds the player's DieVisuals while they aren't in play. They are never shown
+## in the table: the 3D dice in the tray are the player's dice. A DieVisual only
+## appears during the clash, flying out from where its 3D die was.
+var player_holder: Control
 
 var roll_btn: Button
 var push_btn: Button
@@ -102,7 +106,7 @@ func _ready() -> void:
 
 func _build_overlays() -> void:
 	away = AwayScreen.new()
-	away.sit_pressed.connect(_begin_sitting)
+	away.sit_pressed.connect(_on_sit_pressed)
 	away.pay_debt_pressed.connect(_pay_debt)
 	away.restart_pressed.connect(_restart_run)
 	away.merchant_pressed.connect(_open_merchant)
@@ -118,6 +122,12 @@ func _build_overlays() -> void:
 
 ## Sits the player down at the current table: fresh health on both sides, the
 ## current opponent (freshly seeded), and the first hand.
+## The player chose to sit down. After a loss that costs a borrowed buy-in, added
+## to the debt.
+func _on_sit_pressed() -> void:
+	run.borrow_buy_in()
+	_begin_sitting()
+
 func _begin_sitting() -> void:
 	away.hide()
 	merchant.hide()
@@ -125,7 +135,7 @@ func _begin_sitting() -> void:
 	crit_rows = 0
 	run.fill_hand()
 	if player_dice.size() != run.hand.size():
-		_fill_row(player_row, player_dice, run.hand.size(), PLAYER_COLOR)
+		_fill_row(player_holder, player_dice, run.hand.size(), PLAYER_COLOR)
 	player_max_hp = RunState.PLAYER_HP
 	dealer_max_hp = run.opponent_hp()
 	player_hp = player_max_hp
@@ -176,6 +186,7 @@ func _end_game(won: bool) -> void:
 		message_label.text = "%s folds." % dealer_title.text.capitalize()
 		lines = ["Winnings: +%d coin" % reward.bonus, "You take a die from your opponent: %s" % reward.die]
 	else:
+		run.lose_table()
 		message_label.text = "Out of health. You leave the table."
 		lines = ["You keep the coin and favour you banked."]
 	if payout > 0:
@@ -187,6 +198,11 @@ func _end_game(won: bool) -> void:
 func _show_away(won: bool, lines: Array[String]) -> void:
 	var title := "YOU LEAVE THE TABLE"
 	var next_text := "Try again: %s" % run.table_label()
+	var sit_text := "SIT AT THE TABLE"
+	if run.retry_pending:
+		var buy_in := run.buy_in_cost()
+		next_text = "Try again: %s. The House will lend you the %d buy-in, added to your debt. Or start the run again." % [run.table_label(), buy_in]
+		sit_text = "BORROW %d AND SIT" % buy_in
 	if run.floor_complete:
 		title = "FLOOR 1 COMPLETE"
 		next_text = "The next floor isn't built yet."
@@ -194,7 +210,7 @@ func _show_away(won: bool, lines: Array[String]) -> void:
 		title = "TABLE BEATEN"
 		next_text = "Next: %s" % run.table_label()
 	_update_away_screen()
-	away.present(title, lines, next_text, not run.floor_complete, run.merchant_unlocked())
+	away.present(title, lines, next_text, not run.floor_complete, run.merchant_unlocked(), sit_text)
 
 # ----------------------------------------------------------------- UI build --
 
@@ -246,7 +262,7 @@ func _build_ui() -> void:
 	tray = DiceTray.new()
 	tray.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tray.die_clicked.connect(_on_player_die_clicked)
-	tray.set_pick_filter(_can_toggle_die)
+	tray.set_pick_filter(_can_keep_die)
 	battlefield.add_child(tray)
 
 	root.add_child(HSeparator.new())
@@ -259,8 +275,10 @@ func _build_ui() -> void:
 	root.add_child(HSeparator.new())
 
 	# Player area
-	player_row = _make_dice_row(root)
-	_fill_row(player_row, player_dice, run.hand.size(), PLAYER_COLOR)
+	player_holder = Control.new()
+	player_holder.visible = false
+	add_child(player_holder)
+	_fill_row(player_holder, player_dice, run.hand.size(), PLAYER_COLOR)
 
 	var player_header := _make_header(root)
 	player_header.add_child(UIStyle.label("YOU", 22, PLAYER_COLOR, false))
@@ -431,7 +449,7 @@ func _on_roll_pressed() -> void:
 	await _roll_player_dice(player_dice.duplicate())
 	if _check_player_bust():
 		return
-	message_label.text = "Click dice to keep them (click again to take one back), push the rest, or stick."
+	message_label.text = "Click dice to keep them, push the rest, or stick."
 	_refresh_all()
 
 func _on_push_pressed() -> void:
@@ -463,24 +481,21 @@ func _check_player_bust() -> bool:
 		_refresh_all()
 	return true
 
-## Whether clicking player die `id` in the tray would do anything right now:
-## a live die can be kept and a kept die taken back, until the player sticks or
-## busts. Skulled dice can't be touched.
-func _can_toggle_die(id: int) -> bool:
+## Whether clicking player die `id` in the tray would keep it right now. Only a
+## live die can be kept; skulled and already-kept dice can't be clicked.
+func _can_keep_die(id: int) -> bool:
 	if game_over or awaiting_continue or animating or not hand_rolled:
 		return false
-	return id < player_dice.size() and (player_dice[id].is_live() or player_dice[id].is_banked())
+	return id < player_dice.size() and player_dice[id].is_live()
 
-## The player clicked a die in the tray: a live die is kept (it slides onto the
-## rail and isn't pushed again); a kept die goes back on the table, live again.
+## The player clicked a die in the tray: keep it. It slides onto the rail and is
+## locked there for the rest of the hand: it isn't pushed again and can't come
+## back (so a Blade can only reach the Critical Hit bank while it is live).
 func _on_player_die_clicked(id: int) -> void:
-	if not _can_toggle_die(id):
+	if not _can_keep_die(id):
 		return
 	player_dice[id].toggle_bank()
-	if player_dice[id].is_banked():
-		tray.move_to_rail(id)
-	else:
-		tray.release_from_rail(id)
+	tray.move_to_rail(id)
 	_refresh_all()
 
 ## Lights each die in the tray to match its state: green once kept, red if it
@@ -497,16 +512,18 @@ func _refresh_tray_marks() -> void:
 func _on_stick_pressed() -> void:
 	if game_over or not hand_rolled or animating:
 		return
-	# Sticking ends the turn, so anything still live is banked automatically:
-	# a live die can't help you any other way once you've stopped pushing.
+	# Sticking ends the turn, so anything still live is banked automatically
+	# (a live die can't help you any other way once you've stopped pushing) and
+	# slides onto the rail with the dice already kept.
 	for dv in player_dice:
 		if dv.is_live():
 			dv.toggle_bank()
+			tray.move_to_rail(dv.id)
 		if dv.is_banked():
 			player_banked[dv.symbol] += 1
 	animating = true
-	tray.clear()
 	_refresh_all()
+	await get_tree().create_timer(RAIL_TIME + 0.15).timeout   # let the dice finish sliding onto the rail
 	_run_dealer_turn()
 
 func _run_dealer_turn() -> void:
@@ -597,10 +614,17 @@ func _animate_clash() -> void:
 	var coins: Array = mine[Sym.Kind.COIN]
 	var favors: Array = mine[Sym.Kind.FAVOR]
 
+	# Dice that take no part (Skulls) leave the tray now; the rest are taken one
+	# by one as their icons fly out.
+	for dv in player_dice:
+		if not dv.is_banked():
+			tray.remove_die(dv.id)
+
 	var has_combat := false
 	for kind in [Sym.Kind.BLADE, Sym.Kind.WARD]:
 		has_combat = has_combat or not mine[kind].is_empty() or not theirs[kind].is_empty()
 	if not has_combat and coins.is_empty() and favors.is_empty():
+		tray.clear()
 		return
 
 	var homes := {}
@@ -610,6 +634,7 @@ func _animate_clash() -> void:
 		message_label.text = "The House pays out."
 		await _flow_currency(coins, favors, homes)
 	_resync_row_order()
+	tray.clear()
 
 func _run_combat(player_attack: Array, player_defence: Array, dealer_attack: Array, dealer_defence: Array, homes: Dictionary) -> void:
 	message_label.text = "Clash!"
@@ -631,12 +656,28 @@ func _run_combat(player_attack: Array, player_defence: Array, dealer_attack: Arr
 	await _resolve_attack_phase(player_attack, dealer_defence, dealer_hp_bar, true, homes)
 	await _fade_leftovers(dealer_defence, homes)
 
+	# The House is out of health: the table is won on the spot. Its dice never
+	# get to strike back, so the rest of the clash is cleared away unplayed.
+	if dealer_hp <= 0:
+		await _clear_field(homes)
+		return
+
 	await get_tree().create_timer(BEAT).timeout
 
 	if not dealer_attack.is_empty():
 		message_label.text = "The House strikes back."
 	await _resolve_attack_phase(dealer_attack, player_defence, player_hp_bar, false, homes)
 	await _fade_leftovers(player_defence, homes)
+
+## Fades out every die still out on the field (attackers and defenders of both
+## sides that haven't resolved) and sends it home.
+func _clear_field(homes: Dictionary) -> void:
+	var out := homes.keys()
+	if out.is_empty():
+		return
+	await _fade_out(out, FADE_TIME)
+	for dv: DieVisual in out:
+		_return_home(dv, homes)
 
 ## Banked Coin and Favor dice flow into their counters, which tick up as each
 ## die arrives; the die then fades and returns to its row.
@@ -684,6 +725,12 @@ func _resync_row_order() -> void:
 func _take_die(dv: DieVisual, homes: Dictionary) -> void:
 	homes[dv] = dv.get_parent()
 	var pos := dv.global_position
+	if player_dice.has(dv):
+		# A player's die leaves the 3D tray: its 2D icon takes over right where
+		# the 3D die was.
+		dv.size = dv.get_combined_minimum_size()
+		pos = tray.screen_position_of(dv.id) - dv.size * 0.5
+		tray.remove_die(dv.id)
 	dv.get_parent().remove_child(dv)
 	add_child(dv)
 	dv.global_position = pos
@@ -747,6 +794,8 @@ func _resolve_attack_phase(attackers: Array, defenders: Array, hp_bar: HPBar, hi
 			await _strike_through(attacker, hp_bar, hits_dealer, homes)
 		else:
 			await _strike_blocked(attacker, defenders.pop_front(), homes)
+		if hits_dealer and dealer_hp <= 0:
+			return      # the House is beaten: no need to play out the remaining attacks
 		await get_tree().create_timer(BEAT).timeout
 
 func _strike_blocked(attacker: DieVisual, defender: DieVisual, homes: Dictionary) -> void:
