@@ -1,4 +1,4 @@
-[gd_scene load_steps=2 format=3 uid="uid://d2ykq7xgo2kxm"]
+[gd_scene load_steps=2 format=3 uid="uid://dy2qjxmhognbq"]
 
 [ext_resource type="Script" uid="uid://b0xx5yytbxtha" path="res://scripts/ui/main_menu.gd" id="1"]
 

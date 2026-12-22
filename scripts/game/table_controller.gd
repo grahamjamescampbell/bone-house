@@ -64,7 +64,7 @@ var player_health_bar: HealthBar
 var house_health_bar: HealthBar
 var coin_label: Label
 var favor_label: Label
-var player_skulls_label: Label
+var player_skulls_label: SkullCounter
 var house_skulls_label: Label
 var house_title: Label
 var battlefield: Control
@@ -266,7 +266,8 @@ func _build_ui() -> void:
 
 	var player_header := _make_header(root)
 	player_header.add_child(UIStyle.label("YOU", 22, PLAYER_COLOR, false))
-	player_skulls_label = _make_skulls_label(player_header)
+	player_skulls_label = SkullCounter.new()
+	player_header.add_child(player_skulls_label)
 	coin_label = UIStyle.label("", 16, Face.color_of(Face.Kind.COIN), false)
 	player_header.add_child(coin_label)
 	favor_label = UIStyle.label("", 16, Face.color_of(Face.Kind.FAVOR), false)
@@ -924,7 +925,7 @@ func _refresh_all() -> void:
 	house_health_bar.set_ratio(rules.house_ratio())
 	coin_label.text = "COIN %d" % run.coin
 	favor_label.text = "FAVOR %d" % run.favor
-	player_skulls_label.text = "Skulls: %s" % _skull_pips(rules.player_skulls)
+	player_skulls_label.set_skulls(rules.player_skulls, TableRules.BUST_LIMIT)
 	house_skulls_label.text = "House skulls: %s" % _skull_pips(rules.house_skulls)
 
 	_refresh_critical_hit()
