@@ -29,6 +29,7 @@ const BEAT := 0.5
 const STRIKE_TIME := 0.38
 const FADE_TIME := 0.22
 const FLASH_TIME := 0.08
+const SKULL_BEAT := 0.5                # pause between one skull joining the tracker and the next
 const BET_RESULT_PAUSE := 1.0          # how long a bet's result stays up before the round resolves
 const RAIL_TIME := 0.35                # how long a die takes to slide onto the tray's rail (DiceTray)
 const FLOW_TIME := MOVE_TIME + 0.1     # a currency die travelling to its counter
@@ -421,8 +422,15 @@ func _roll_player_dice(dice: Array[DieIcon]) -> void:
 	for i in range(dice.size()):
 		var face: int = defs[i].face_for(numbers[i])
 		dice[i].roll(face)
-		if face == Face.Kind.SKULL:
+	_refresh_all()
+	# Each skull joins the tracker on its own, with a beat between them.
+	for i in range(dice.size()):
+		if dice[i].face == Face.Kind.SKULL:
+			var already_bust := rules.player_busted()
 			rules.player_skulls += 1
+			if not already_bust:   # skulls past the bust limit still count, but don't need a show
+				player_skulls_label.add_skull()
+				await get_tree().create_timer(SKULL_BEAT).timeout
 	animating = false
 
 func _on_roll_pressed() -> void:
