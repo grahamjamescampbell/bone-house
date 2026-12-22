@@ -61,12 +61,12 @@ func _ready() -> void:
 	box.add_child(sub)
 
 	var grid := GridContainer.new()
-	grid.columns = RunState.CRIT_SET_SIZE
+	grid.columns = RunState.CRITICAL_HIT_SET_SIZE
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(grid)
-	for i in range(RunState.CRIT_ROWS * RunState.CRIT_SET_SIZE):
+	for i in range(RunState.CRITICAL_HIT_ROWS * RunState.CRITICAL_HIT_SET_SIZE):
 		var slot := _make_slot()
 		grid.add_child(slot)
 		_slots.append(slot)
@@ -89,7 +89,7 @@ func _make_slot() -> Panel:
 	sb.set_border_width_all(2)
 	slot.add_theme_stylebox_override("panel", sb)
 	var icon := TextureRect.new()
-	icon.texture = Sym.texture(Sym.Kind.BLADE)
+	icon.texture = Face.texture(Face.Kind.BLADE)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -101,11 +101,11 @@ func _make_slot() -> Panel:
 	slot.add_child(icon)
 	return slot
 
-## Shows `rows` full rows (0 to CRIT_ROWS), filled from the top.
+## Shows `rows` full rows (0 to CRITICAL_HIT_ROWS), filled from the top.
 func set_rows(rows: int) -> void:
 	for i in range(_slots.size()):
-		(_slots[i].get_child(0) as TextureRect).visible = i < rows * RunState.CRIT_SET_SIZE
-	_full = rows >= RunState.CRIT_ROWS
+		(_slots[i].get_child(0) as TextureRect).visible = i < rows * RunState.CRITICAL_HIT_SET_SIZE
+	_full = rows >= RunState.CRITICAL_HIT_ROWS
 	if not _full:
 		_title.add_theme_color_override("font_color", PLAIN_TITLE)
 	_update_processing()

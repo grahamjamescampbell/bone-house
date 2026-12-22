@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3 uid="uid://bxe4w7kt1ipx2"]
 
 [ext_resource type="PhysicsMaterial" uid="uid://cpjrm8vctwswg" path="res://assets/models/dice/dice_physics_material.tres" id="1_i4e18"]
-[ext_resource type="Script" uid="uid://bayreosahmmh" path="res://components/dice.gd" id="1_yy3aw"]
+[ext_resource type="Script" uid="uid://bayreosahmmh" path="res://components/dice_rigid_body_3d.gd" id="1_yy3aw"]
 [ext_resource type="PackedScene" uid="uid://r8h183y8trxa" path="res://assets/models/dice/d6/d6_col.gltf" id="2_fynse"]
 [ext_resource type="PackedScene" uid="uid://w33y0xud3nqk" path="res://assets/models/dice/d6/d6_free.gltf" id="3_e12ne"]
 [ext_resource type="PackedScene" uid="uid://bj6dtkthucwky" path="res://assets/models/dice/d6/d6_sides.gltf" id="4_ibkmh"]

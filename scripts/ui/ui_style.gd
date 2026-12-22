@@ -9,7 +9,7 @@ const MUTED := Color(0.6, 0.6, 0.6)
 const DIM := Color(0.5, 0.5, 0.5)
 const GOOD := Color(0.35, 0.95, 0.55)
 const GOLD := Color(0.92, 0.78, 0.35)
-const FAVOUR := Color(0.72, 0.52, 0.92)
+const FAVOR := Color(0.72, 0.52, 0.92)
 const DANGER := Color(1.0, 0.3, 0.3)
 
 static func label(text: String, font_size: int, color: Color, centered := true) -> Label:

@@ -6,13 +6,13 @@ extends SubViewportContainer
 ## throws pawsgineer's physics d6 into it.
 ##
 ## roll(defs, keys) throws one die per DieDef, waits until every one has come
-## to rest flat on a face, and returns the face numbers (1-6) in throw order.
-## What a number MEANS is that die's DieDef (def.symbol_for(number)). Dice
-## that can show faces (BoneDie) are painted from their DieDef before the throw.
+## to rest flat on a face, and returns the side numbers (1-6) in throw order.
+## What a number MEANS is that die's DieDef (def.face_for(number)). Dice
+## that can show faces (BoneDie3D) are painted from their DieDef before the throw.
 ##
 ## Every die in the tray has a key (the caller's own id for it). Throwing a key
 ## again replaces that die; dice with other keys stay exactly where they are, so
-## a hand's kept dice sit still while the rest are pushed. The player clicks dice
+## a round's kept dice sit still while the rest are rerolled. The player clicks dice
 ## in the tray: die_clicked(key) is emitted, and set_pick_filter() says which
 ## dice may be clicked (for the pointing-hand cursor).
 ##
@@ -82,7 +82,7 @@ func clear() -> void:
 	_rail.clear()
 
 ## Takes the die with this key out of the tray (used when its result has been
-## banked elsewhere).
+## banked into the Critical Hit panel).
 func remove_die(key: int) -> void:
 	var d: DiceRigidBody3D = _dice.get(key)
 	if d and is_instance_valid(d):
@@ -101,11 +101,11 @@ func move_to_rail(key: int) -> void:
 	_rail.append(key)
 	_arrange_rail()
 
-## Pulses a die red (it is one of the dice that can be banked now).
+## Pulses a die red (it is one of the dice that can go into the Critical Hit bank now).
 func set_die_pulse(key: int, on: bool) -> void:
 	var d: DiceRigidBody3D = _dice.get(key)
-	if d is BoneDie:
-		(d as BoneDie).set_pulse(on)
+	if d is BoneDie3D:
+		(d as BoneDie3D).set_pulse(on)
 
 ## Sends every die on the rail to its slot: kept dice line up from the right (the
 ## left is under the Critical Hit panel), flat
@@ -139,8 +139,8 @@ func _squared(basis: Basis) -> Basis:
 ## that aren't in the tray.
 func set_die_mark(key: int, color: Color) -> void:
 	var d: DiceRigidBody3D = _dice.get(key)
-	if d is BoneDie:
-		(d as BoneDie).set_mark(color)
+	if d is BoneDie3D:
+		(d as BoneDie3D).set_mark(color)
 
 ## Where the die with this key is on screen (the centre of its top, in global
 ## coordinates), or the centre of the tray if there is no such die.
@@ -156,7 +156,7 @@ func set_pick_filter(filter: Callable) -> void:
 
 ## Throws one die per DieDef (die i gets keys[i], replacing any die already in
 ## the tray with that key) and waits for them all to settle. Dice with other
-## keys stay put. Returns the face number each thrown die landed on, in order.
+## keys stay put. Returns the side number each thrown die landed on, in order.
 func roll(defs: Array[DieDef], keys: Array[int]) -> Array[int]:
 	var count := defs.size()
 	var thrown: Array[DiceRigidBody3D] = []
@@ -165,8 +165,8 @@ func roll(defs: Array[DieDef], keys: Array[int]) -> Array[int]:
 		var d: DiceRigidBody3D = die_scene.instantiate()
 		d.rotation = VectorUtils.randv3_range_simple(0.0, TAU, true)
 		_world.add_child(d)
-		if d is BoneDie:
-			(d as BoneDie).apply_faces(defs[i].faces)
+		if d is BoneDie3D:
+			(d as BoneDie3D).apply_faces(defs[i].faces)
 		# Lined up along the left edge, spread front to back so they don't overlap.
 		var t := (float(i) + 0.5) / float(count)
 		d.global_position = Vector3(-_half_w + 0.25, spawn_height, lerpf(-_half_d * 0.7, _half_d * 0.7, t))

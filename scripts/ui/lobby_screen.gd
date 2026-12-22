@@ -1,7 +1,7 @@
-class_name AwayScreen
+class_name LobbyScreen
 extends OverlayScreen
 
-## The away-from-the-table screen, shown after leaving a table (win or lose):
+## The lobby, shown between tables (win or lose):
 ## the player's wallet, debt and dice, and the way back to the Merchant or the
 ## table. Paying the debt is the one thing Coin is known to do besides buying.
 
@@ -45,7 +45,7 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	_merchant_btn = _add_button(row, "THE MERCHANT", UIStyle.FAVOUR, merchant_pressed)
+	_merchant_btn = _add_button(row, "THE MERCHANT", UIStyle.FAVOR, merchant_pressed)
 	_pay_btn = _add_button(row, "PAY DEBT", UIStyle.GOLD, pay_debt_pressed)
 	_sit_btn = _add_button(row, "SIT AT THE TABLE", UIStyle.GOOD, sit_pressed)
 	_add_button(row, "RESTART RUN", UIStyle.DANGER, restart_pressed)

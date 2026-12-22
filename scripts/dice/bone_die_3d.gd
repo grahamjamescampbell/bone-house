@@ -1,16 +1,16 @@
-class_name BoneDie
+class_name BoneDie3D
 extends DiceRigidBody3D
 
-## The Bone House physics die: a plain box body with a separate symbol image
-## on each face, so any face can be changed at any time.
+## The Bone House physics die: a plain box body with a separate image
+## on each side, so any face can be changed at any time.
 ##
 ## Scene layout (scenes/dice/bone_d6.tscn):
-##   BoneDie (this)
+##   BoneDie3D (this)
 ##     CollisionShape3D      box, resized from die_size
 ##     Body                  MeshInstance3D with a BoxMesh, resized from die_size
 ##     DiceSideManager       six DiceSide markers, Side_1 .. Side_6
 ##       Side_N
-##         Symbol            Sprite3D showing face N's symbol
+##         Symbol            Sprite3D showing side N's Face
 ##     NumberLabel3D         debug label the template's dice.gd expects
 ##
 ## Each marker's local Y axis points out of its face (that's how the
@@ -22,11 +22,11 @@ extends DiceRigidBody3D
 ## Corner and edge rounding, as a fraction of die_size (0 = sharp cube).
 @export_range(0.0, 0.3) var corner_radius: float = 0.12
 @export var body_color: Color = Color(0.74, 0.68, 0.56)
-## How much of a face the symbol covers (0-1).
-@export_range(0.1, 1.0) var symbol_scale: float = 0.7
-## Gap between a symbol and its face, as a fraction of die_size, to stop the
+## How much of a side the Face image covers (0-1).
+@export_range(0.1, 1.0) var face_scale: float = 0.7
+## Gap between a side and its Face image, as a fraction of die_size, to stop the
 ## two flickering against each other.
-@export var symbol_lift: float = 0.01
+@export var face_lift: float = 0.01
 
 @onready var _body: MeshInstance3D = $Body
 @onready var _shape: CollisionShape3D = $CollisionShape3D
@@ -39,9 +39,9 @@ func _ready() -> void:
 ## Shows `faces[n - 1]` on face n, for n = 1..6.
 func apply_faces(faces: Array) -> void:
 	for side in sides.sides:
-		var sprite := side.get_node("Symbol") as Sprite3D
-		sprite.texture = Sym.texture(faces[side.number - 1])
-		sprite.pixel_size = die_size * symbol_scale / float(sprite.texture.get_width())
+		var sprite := side.get_node("Face") as Sprite3D
+		sprite.texture = Face.texture(faces[side.number - 1])
+		sprite.pixel_size = die_size * face_scale / float(sprite.texture.get_width())
 
 ## Lights the die's body from within in `color` so the player can see what state
 ## it is in (kept, skulled...). An alpha of 0 turns the light off.
@@ -49,7 +49,7 @@ func set_mark(color: Color) -> void:
 	_mark = color
 	_apply_look()
 
-## Pulses the die red: it is one of the dice that can be banked right now.
+## Pulses the die red: it is one of the dice that can go into the Critical Hit bank right now.
 func set_pulse(on: bool) -> void:
 	if on == _pulsing:
 		return
@@ -99,8 +99,8 @@ func _fit_to_size() -> void:
 	var half := die_size * 0.5
 	for side in sides.sides:
 		side.position = side.basis.y * half
-		var sprite := side.get_node("Symbol") as Sprite3D
-		sprite.position = Vector3(0.0, die_size * symbol_lift, 0.0)
+		var sprite := side.get_node("Face") as Sprite3D
+		sprite.position = Vector3(0.0, die_size * face_lift, 0.0)
 
 ## A cube with rounded edges and corners: start from a finely subdivided
 ## BoxMesh and pull every vertex onto a smaller inner box plus a sphere of

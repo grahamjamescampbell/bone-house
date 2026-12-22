@@ -154,28 +154,33 @@ window.GROUPS = {
 window.NODES = [
   { id: "project", name: "project.godot", sub: "project settings", path: "project.godot", kind: "config", group: "entry", x: 20, y: 30,
     desc: "The project's settings file. It sets the window to 1280 by 720, the GL Compatibility renderer, 120 physics ticks a second, and names the scene that starts first.",
-    idea: "run/main_scene points at Main.tscn. When you press Play, Godot loads that scene and runs it. Nothing else starts by itself." },
+    idea: "run/main_scene points at main.tscn. When you press Play, Godot loads that scene and runs it. Nothing else starts by itself." },
 
-  { id: "main_scn", name: "Main.tscn", sub: "scene", path: "scenes/Main.tscn", kind: "scene", group: "entry", x: 20, y: 110,
+  { id: "main_scn", name: "main.tscn", sub: "scene", path: "scenes/main.tscn", kind: "scene", group: "entry", x: 20, y: 110,
     desc: "The title screen as a scene: a single Control node called Main with main_menu.gd attached.",
     idea: "A scene is a saved tree of nodes (a .tscn text file). Scenes can be loaded, swapped, and nested inside each other. This one is a tree of one node; its script builds the rest." },
 
-  { id: "main_menu", name: "main_menu.gd", sub: "extends Control", path: "scripts/ui/main_menu.gd", kind: "script", group: "entry", x: 20, y: 190,
+  { id: "main_menu", name: "main_menu.gd", sub: "MainMenu · extends Control", path: "scripts/ui/main_menu.gd", kind: "script", group: "entry", x: 20, y: 190,
     desc: "Builds the title screen in code (black background, the BONE HOUSE heading, one button). The button swaps to the Table scene.",
     idea: "_ready() runs once, when the node joins the running scene. Here it builds the whole screen out of nodes instead of placing them in the editor. get_tree().change_scene_to_file() replaces the current scene with another.",
     look: ["_ready() builds the screen", "_on_enter_pressed() changes scene"] },
 
-  { id: "table_scn", name: "Table.tscn", sub: "scene", path: "scenes/Table.tscn", kind: "scene", group: "entry", x: 20, y: 330,
+  { id: "table_scn", name: "table.tscn", sub: "scene", path: "scenes/table.tscn", kind: "scene", group: "entry", x: 20, y: 330,
     desc: "The game table as a scene: one Control node called Table with table_controller.gd attached. Everything you see on the table is created by that script when the scene starts.",
     idea: "A scene can be almost empty. Building the interface in code keeps it in one place you can search and edit as text." },
 
-  { id: "tc", name: "table_controller.gd", sub: "extends Control · the conductor", path: "scripts/game/table_controller.gd", kind: "script", group: "game", x: 268, y: 300, w: 206, h: 130, hero: true,
-    desc: "The conductor. It builds the table's screen, owns the run's data (a RunState), and runs a hand: roll, keep, bet or stick, the dealer's turn, the clash animation, winning or losing the table, and the retry buy-in. It talks to every widget and reacts when they send signals.",
+  { id: "tc", name: "table_controller.gd", sub: "TableController · extends Control", path: "scripts/game/table_controller.gd", kind: "script", group: "game", x: 268, y: 300, w: 206, h: 130, hero: true,
+    desc: "The conductor. It builds the table's screen, owns the run's data (a RunState) and the rulebook (a TableRules), and runs a hand: roll, keep, bet or stick, the dealer's turn, the clash animation, winning or losing the table, and the retry buy-in. It shows what the rules decide and reacts when widgets send signals.",
     idea: "A controller script. Calls go down (the controller tells widgets what to show). Signals come up (a widget announces 'I was clicked' without knowing who listens). It is the biggest file because it holds the game's rules.",
-    look: ["_ready(), _build_ui(), _build_overlays()", "_begin_sitting() starts a table", "_on_roll_pressed(), _on_bet_pressed(), _on_bet_face_chosen(), _stick()", "_animate_clash() plays the fight", "_end_game() handles the win or loss and the away screen", "_refresh_all() redraws numbers, buttons and dice tints"] },
+    look: ["_ready(), _build_ui(), _build_overlays()", "_begin_sitting() starts a table", "_on_roll_pressed(), _on_bet_pressed(), _on_bet_face_chosen(), _stick()", "_animate_clash() plays the fight", "_end_game() handles the win or loss and the lobby", "_refresh_all() redraws numbers, buttons and dice tints"] },
+
+  { id: "tablerules", name: "TableRules", sub: "RefCounted · the rulebook", path: "scripts/game/table_rules.gd", kind: "script", group: "game", x: 268, y: 500, w: 206, h: 70,
+    desc: "The rules of one sitting, with no screen attached: health and skull counts, what a bust costs, how much damage a Blade does, how the House plays its hand, the odds shown in the bet picker, and the Critical Hit damage and payout. The controller asks it questions and shows the answers.",
+    idea: "Separating rules from display. Because nothing in this file is a node, it can be tested on its own without drawing a screen, and the controller stays about layout, input and animation.",
+    look: ["simulate_dealer_hand(rng)", "bet_options(hand_defs, live_ids)", "hand_damage(player_tally, dealer_tally)", "use_crit() and settle_crit(won)"] },
 
   { id: "run_state", name: "RunState", sub: "RefCounted", path: "scripts/game/run_state.gd", kind: "script", group: "game", x: 560, y: 20,
-    desc: "Everything the player carries from table to table: Coin, Favour, debt, which floor and table they're on, the dice they own (the library) and which of them are in the hand, modifiers, materials, and what they've bought. It also holds the rules for buying from the Merchant, beating or losing a table, and the retry buy-in.",
+    desc: "Everything the player carries from table to table: Coin, Favor, debt, which floor and table they're on, the dice they own (the library) and which of them are in the hand, modifiers, materials, and what they've bought. It also holds the rules for buying from the Merchant, beating or losing a table, and the retry buy-in.",
     idea: "RefCounted means a plain object with no place in the scene tree. It exists only in memory, held by the variable `run` in TableController, and is freed when nothing holds it. Restarting the run is just RunState.new().",
     look: ["buy(item)", "beat_table() and lose_table()", "borrow_buy_in() and buy_in_cost()", "hand_def(slot) and fill_hand()"] },
 
@@ -189,14 +194,14 @@ window.NODES = [
 
   { id: "diedef", name: "DieDef", sub: "Resource", path: "scripts/dice/die_def.gd", kind: "script", group: "dice", x: 840, y: 92,
     desc: "One die's blueprint: which symbol sits on each of its six faces. RunState keeps one per die you own, the dice tray reads it to paint the 3D die, and the bet picker reads it to know which faces exist.",
-    idea: "Separating what a die is (DieDef, data) from a die on screen (BoneDie in 3D, DieVisual in 2D) means a new kind of die is just a new DieDef." },
+    idea: "Separating what a die is (DieDef, data) from a die on screen (BoneDie3D in 3D, DieIcon in 2D) means a new kind of die is just a new DieDef." },
 
   { id: "overlay", name: "OverlayScreen", sub: "Control", path: "scripts/ui/overlay_screen.gd", kind: "script", group: "ui", x: 840, y: 170,
     desc: "The base for full-screen panels drawn over the table. It provides the dark backdrop that swallows clicks and a centred column for the subclass to fill. It starts hidden.",
-    idea: "Inheritance: AwayScreen and MerchantScreen both `extends OverlayScreen`, so they get its backdrop and _build_column() without repeating it." },
+    idea: "Inheritance: LobbyScreen and MerchantScreen both `extends OverlayScreen`, so they get its backdrop and _build_column() without repeating it." },
 
-  { id: "away", name: "AwayScreen", sub: "extends OverlayScreen", path: "scripts/ui/away_screen.gd", kind: "script", group: "ui", x: 560, y: 100,
-    desc: "The screen shown after you leave a table: wallet, debt, dice owned, and buttons for the Merchant, paying debt, sitting again (or borrowing the buy-in) and restarting the run. It only displays and announces button presses.",
+  { id: "away", name: "LobbyScreen", sub: "extends OverlayScreen", path: "scripts/ui/lobby_screen.gd", kind: "script", group: "ui", x: 560, y: 100,
+    desc: "The lobby, shown between tables: wallet, debt, dice owned, and buttons for the Merchant, paying debt, sitting again (or borrowing the buy-in) and restarting the run. It only displays and announces button presses.",
     idea: "Signals. This screen never calls game code. It emits `sit_pressed`, and TableController has connected a function to it. Widgets stay reusable because they don't know who is listening.",
     signals: ["sit_pressed", "pay_debt_pressed", "restart_pressed", "merchant_pressed"] },
 
@@ -220,11 +225,11 @@ window.NODES = [
     idea: "OS.is_debug_build() is true when you run from the editor and false in an exported game.",
     signals: ["critical_hit_toggled", "force_blades_toggled"] },
 
-  { id: "hpbar", name: "HPBar", sub: "Control", path: "scripts/ui/hp_bar.gd", kind: "script", group: "ui", x: 560, y: 450,
+  { id: "hpbar", name: "HealthBar", sub: "Control", path: "scripts/ui/health_bar.gd", kind: "script", group: "ui", x: 560, y: 450,
     desc: "A health bar drawn entirely in code: an outline and a fill that changes colour as health drops.",
     idea: "_draw() lets a Control paint itself with lines and rectangles. queue_redraw() asks for a repaint when the value changes." },
 
-  { id: "dievis", name: "DieVisual", sub: "Control", path: "scripts/dice/die_visual.gd", kind: "script", group: "dice", x: 560, y: 520,
+  { id: "dievis", name: "DieIcon", sub: "Control", path: "scripts/dice/die_icon.gd", kind: "script", group: "dice", x: 560, y: 520,
     desc: "A 2D die icon drawn with lines. It draws the dealer's dice row, and for the player it appears only during the clash: each banked 3D die is swapped for one of these, which then flies to the fight or the counters.",
     idea: "Two representations of one die: the 3D one you throw and click, and this 2D one that is easy to animate across the interface.",
     signals: ["clicked (not used now)"] },
@@ -235,9 +240,9 @@ window.NODES = [
     signals: ["die_clicked"],
     look: ["roll(defs, keys) throws and returns the faces", "move_to_rail(key)", "set_die_mark() and set_die_pulse()", "_key_at() works out which die a click hit"] },
 
-  { id: "sym", name: "Sym", sub: "RefCounted · helper", path: "scripts/dice/symbols.gd", kind: "script", group: "dice", x: 840, y: 490, helper: true,
-    desc: "The symbol dictionary: the five kinds (Coin, Blade, Ward, Favour, Skull), their colours and names, the standard face layout, rolling one die, and the picture for each symbol.",
-    idea: "An enum names the symbols. Static functions such as Sym.roll() and Sym.texture() are called straight from the class name without creating an object. A good home for shared constants." },
+  { id: "sym", name: "Face", sub: "RefCounted · helper", path: "scripts/dice/face.gd", kind: "script", group: "dice", x: 840, y: 490, helper: true,
+    desc: "The faces a die can show: the five kinds (Coin, Blade, Ward, Favor, Skull), their colours and names, the standard face layout, rolling one die, and the picture for each symbol.",
+    idea: "An enum names the symbols. Static functions such as Face.roll() and Face.texture() are called straight from the class name without creating an object. A good home for shared constants." },
 
   { id: "uistyle", name: "UIStyle", sub: "RefCounted · helper", path: "scripts/ui/ui_style.gd", kind: "script", group: "ui", x: 840, y: 330, helper: true,
     desc: "The shared look for the interface: the colour palette, and functions that build a styled Label or Button. Almost every screen calls it so they all match.",
@@ -269,12 +274,12 @@ window.NODES = [
   { id: "default_die", name: "default_die.tres", sub: "DieItem data", path: "data/merchant/default_die.tres", kind: "resource", group: "data", x: 1340, y: 330,
     desc: "The Default die for sale: Coin, a price, a purchase limit. A saved DieItem." },
   { id: "hand_slot", name: "hand_slot.tres", sub: "HandSlotItem data", path: "data/merchant/hand_slot.tres", kind: "resource", group: "data", x: 1340, y: 396,
-    desc: "The extra hand slot for sale: priced in Favour, with a price step per purchase and a maximum. A saved HandSlotItem." },
+    desc: "The extra hand slot for sale: priced in Favor, with a price step per purchase and a maximum. A saved HandSlotItem." },
   { id: "critical_hit", name: "critical_hit.tres", sub: "ModifierItem data", path: "data/merchant/critical_hit.tres", kind: "resource", group: "data", x: 1340, y: 528,
-    desc: "The Critical Hit modifier for sale: priced in Favour, one purchase. A saved ModifierItem." },
+    desc: "The Critical Hit modifier for sale: priced in Favor, one purchase. A saved ModifierItem." },
 
   { id: "bone_d6", name: "bone_d6.tscn", sub: "the die as a scene", path: "scenes/dice/bone_d6.tscn", kind: "scene", group: "dice", x: 840, y: 720,
-    desc: "The die as a reusable scene: a BoneDie physics body with a collision shape, a body mesh, a DiceSideManager holding six DiceSide markers (each with a Sprite3D for its symbol), and a hidden debug label. DiceTray makes a copy for every die it throws.",
+    desc: "The die as a reusable scene: a BoneDie3D physics body with a collision shape, a body mesh, a DiceSideManager holding six DiceSide markers (each with a Sprite3D for its symbol), and a hidden debug label. DiceTray makes a copy for every die it throws.",
     idea: "instantiate() makes a fresh copy of a scene at runtime. The tray does that once per die per throw." },
 
   { id: "labelscn", name: "dice_number_label_3d", sub: "scene · debug label", path: "scenes/dice_number_label_3d.tscn", kind: "scene", group: "external", x: 840, y: 810,
@@ -287,10 +292,10 @@ window.NODES = [
   { id: "d6scn", name: "d6.tscn", sub: "template die · unused", path: "scenes/dice/d6.tscn", kind: "scene", group: "external", x: 1330, y: 740, dormant: true,
     desc: "The original template die with pips instead of symbols. The game doesn't use it. DiceTray's die_scene setting can be switched to it to compare the two." },
 
-  { id: "bonedie", name: "BoneDie", sub: "extends DiceRigidBody3D", path: "scripts/dice/bone_die.gd", kind: "script", group: "dice", x: 1100, y: 650,
+  { id: "bonedie", name: "BoneDie3D", sub: "extends DiceRigidBody3D", path: "scripts/dice/bone_die_3d.gd", kind: "script", group: "dice", x: 1100, y: 650,
     desc: "The physical die: a rounded box with a symbol picture on each face. apply_faces() paints the faces from a DieDef, and set_mark() and set_pulse() tint it.",
     idea: "A RigidBody3D is moved by the physics engine (gravity, bounces). The script only throws it and reads the result." },
-  { id: "dicerb", name: "DiceRigidBody3D", sub: "RigidBody3D · template", path: "components/dice.gd", kind: "script", group: "external", x: 1330, y: 650,
+  { id: "dicerb", name: "DiceRigidBody3D", sub: "RigidBody3D · template", path: "components/dice_rigid_body_3d.gd", kind: "script", group: "external", x: 1330, y: 650,
     desc: "From a third-party dice template. It adds throw(), 'is it still moving?', and a ROLLING then LOCKED state so the tray knows when a die has settled." },
   { id: "dsm", name: "DiceSideManager", sub: "Node3D · template", path: "components/dice/side_manager.gd", kind: "script", group: "external", x: 1100, y: 740,
     desc: "Holds a die's six DiceSide markers and answers get_highest_side(): the face currently pointing up." },
@@ -299,7 +304,7 @@ window.NODES = [
   { id: "importers", name: "model importers", sub: "editor-only scripts ×2", path: "assets/rigid_body_collision_importer.gd, assets/models/dice/dice_sides_importer.gd", kind: "script", group: "external", x: 1100, y: 880, dormant: true,
     desc: "Two template scripts that run only when the editor imports a 3D dice model: one adds collision, the other adds the side markers. They are not part of the running game.",
     idea: "EditorScenePostImport scripts hook into the import step. They run in the editor, never in the game." },
-  { id: "vecutils", name: "VectorUtils", sub: "RefCounted · helper", path: "addons/vector_helpers.gd", kind: "script", group: "external", x: 840, y: 900, helper: true,
+  { id: "vecutils", name: "VectorUtils", sub: "RefCounted · helper", path: "addons/vector_utils.gd", kind: "script", group: "external", x: 840, y: 900, helper: true,
     desc: "Small random-vector helpers used when throwing dice (a random spin and direction)." }
 ];
 
@@ -313,13 +318,17 @@ window.EDGES = [
   ["main_menu", "uistyle", "uses", "builds its label and button", { helper: 1 }],
 
   ["tc", "run_state", "creates", "var run := RunState.new()", { primary: 1 }],
-  ["tc", "away", "creates", "AwayScreen.new()", { primary: 1 }],
+  ["tc", "tablerules", "creates", "var rules := TableRules.new()()", { primary: 1 }],
+  ["tablerules", "run_state", "uses", "CRIT_ROWS and the Critical Hit payouts", {}],
+  ["tablerules", "diedef", "uses", "bet odds read each die's faces", {}],
+  ["tablerules", "sym", "uses", "rolling and naming faces", { helper: 1 }],
+  ["tc", "away", "creates", "LobbyScreen.new()", { primary: 1 }],
   ["tc", "mscreen", "creates", "MerchantScreen.new()", { primary: 1 }],
   ["tc", "crit", "creates", "CriticalHitPanel.new()", { primary: 1 }],
   ["tc", "bet", "creates", "BetPicker.new()", { primary: 1 }],
   ["tc", "debug", "creates", "DebugPanel.new(), debug builds only", { primary: 1 }],
-  ["tc", "hpbar", "creates", "HPBar.new() ×2", { primary: 1 }],
-  ["tc", "dievis", "creates", "DieVisual.new() ×5 dealer, ×hand size player", { primary: 1 }],
+  ["tc", "hpbar", "creates", "HealthBar.new() ×2", { primary: 1 }],
+  ["tc", "dievis", "creates", "DieIcon.new() ×5 dealer, ×hand size player", { primary: 1 }],
   ["tc", "tray", "creates", "DiceTray.new()", { primary: 1 }],
   ["tc", "diedef", "uses", "asks run.hand_def() for each die's faces", {}],
   ["tc", "mitem", "uses", "_buy_item(item)", {}],
@@ -438,6 +447,7 @@ window.TREE = ["Object", [
   ]],
   ["RefCounted", [
     ["@run_state", []],
+    ["@tablerules", []],
     ["@catalog", []],
     ["@sym", []],
     ["@uistyle", []],
@@ -453,17 +463,17 @@ window.TREE = ["Object", [
 
 // What exists in the running game's node tree, and where each part is made.
 // [label, class, note, mapId, children]
-window.RUNTIME = ["Table", "Control", "table_controller.gd is attached (from Table.tscn)", "tc", [
+window.RUNTIME = ["Table", "Control", "table_controller.gd is attached (from table.tscn)", "tc", [
   ["background", "ColorRect", "black, built in _build_ui()", null, []],
   ["margin", "MarginContainer", "32 px side margins", null, [
     ["root", "VBoxContainer", "stacks the table top to bottom", null, [
       ["dealer header", "HBoxContainer", "name, skulls, health bar", null, [
         ["dealer name", "Label", "", null, []],
         ["House skulls", "Label", "", null, []],
-        ["dealer health", "HPBar", "", "hpbar", []]
+        ["dealer health", "HealthBar", "", "hpbar", []]
       ]],
       ["dealer dice row", "HBoxContainer", "", null, [
-        ["dealer dice", "DieVisual ×5", "show the dealer's banked result", "dievis", []]
+        ["dealer dice", "DieIcon ×5", "show the dealer's banked result", "dievis", []]
       ]],
       ["battlefield", "Control", "the middle strip; the 3D tray and the clash both use it", null, [
         ["tray", "DiceTray", "SubViewportContainer: a window onto a 3D world", "tray", [
@@ -473,7 +483,7 @@ window.RUNTIME = ["Table", "Control", "table_controller.gd is attached (from Tab
               ["camera", "Camera3D", "orthographic, looking straight down", null, []],
               ["felt and rail", "MeshInstance3D ×2", "the floor and the darker strip where kept dice sit", null, []],
               ["floor and walls", "StaticBody3D ×2", "collision shapes: the floor, four walls and a lid", null, []],
-              ["thrown dice", "BoneDie ×hand size", "a copy of bone_d6.tscn per die", "bonedie", [
+              ["thrown dice", "BoneDie3D ×hand size", "a copy of bone_d6.tscn per die", "bonedie", [
                 ["collision and body", "CollisionShape3D, MeshInstance3D", "", null, []],
                 ["sides", "DiceSideManager", "", "dsm", [
                   ["Side_1 to Side_6", "DiceSide ×6", "each has a Sprite3D showing its symbol", "dside", []]
@@ -485,8 +495,8 @@ window.RUNTIME = ["Table", "Control", "table_controller.gd is attached (from Tab
         ]]
       ]],
       ["message", "Label", "the line of text above your buttons", null, []],
-      ["player header", "HBoxContainer", "name, skulls, Coin, Favour, health bar", null, [
-        ["player health", "HPBar", "", "hpbar", []]
+      ["player header", "HBoxContainer", "name, skulls, Coin, Favor, health bar", null, [
+        ["player health", "HealthBar", "", "hpbar", []]
       ]],
       ["button row", "HBoxContainer", "", null, [
         ["ROLL, BET, STICK, EXIT", "Button ×4", "made by UIStyle.button()", "uistyle", []]
@@ -494,7 +504,7 @@ window.RUNTIME = ["Table", "Control", "table_controller.gd is attached (from Tab
     ]]
   ]],
   ["player holder", "Control (hidden)", "parks the player's DieVisuals until the clash", null, [
-    ["player dice", "DieVisual ×hand size", "swapped in for the 3D dice during the clash", "dievis", []]
+    ["player dice", "DieIcon ×hand size", "swapped in for the 3D dice during the clash", "dievis", []]
   ]],
   ["Critical Hit layer", "MarginContainer", "floats the panel at the left edge", null, [
     ["critical hit panel", "CriticalHitPanel", "only shown if you own the modifier", "crit", []]
@@ -503,7 +513,7 @@ window.RUNTIME = ["Table", "Control", "table_controller.gd is attached (from Tab
   ["debug layer", "MarginContainer", "debug builds only", null, [
     ["debug panel", "DebugPanel", "", "debug", []]
   ]],
-  ["away screen", "AwayScreen", "hidden; shown after you leave a table", "away", [
+  ["lobby screen", "LobbyScreen", "hidden; shown after you leave a table", "away", [
     ["backdrop and column", "ColorRect, CenterContainer, VBoxContainer", "from OverlayScreen._build_column()", "overlay", []]
   ]],
   ["merchant screen", "MerchantScreen", "hidden until you open the shop", "mscreen", []]
@@ -511,6 +521,7 @@ window.RUNTIME = ["Table", "Control", "table_controller.gd is attached (from Tab
 
 // Objects that are alive while the game runs but are not nodes in the tree.
 window.MEMORY = [
+  { label: "TableRules", id: "tablerules", note: "held by the controller's `rules` variable. Health, skulls, damage, the House's hand, bet odds." },
   { label: "RunState", id: "run_state", note: "held by the controller's `run` variable. Holds the player's DieDefs, hand, wallet and purchases." },
   { label: "BuyInScale", id: "buyin", note: "loaded once from retry_buy_in.tres when RunState is first used." },
   { label: "MerchantItem ×7", id: "mitem", note: "loaded from data/merchant/ by MerchantCatalog and kept in a static list." },
@@ -521,7 +532,7 @@ window.GLOSSARY = [
   ["Node", "The basic building block. A button, a label, a 3D die: each is a node. Nodes sit in a tree and can have children."],
   ["Scene", "A saved tree of nodes (.tscn). You can load a scene, copy it, or put one inside another."],
   ["Script", "A .gd file attached to a node. It gives that node behaviour. `extends Control` says what kind of node it belongs on."],
-  ["class_name", "A line at the top of a script that gives it a global name, so any other script can write AwayScreen.new() or type a variable as RunState."],
+  ["class_name", "A line at the top of a script that gives it a global name, so any other script can write LobbyScreen.new() or type a variable as RunState."],
   ["Resource", "A data object you can save as a file (.tres) and edit in the Inspector. Item definitions and settings are Resources."],
   ["Signal", "A message an object sends out (`sit_pressed.emit()`). Anything can listen with `.connect()`. It keeps widgets independent of the game's rules."]
 ];

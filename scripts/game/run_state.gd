@@ -7,15 +7,15 @@ extends RefCounted
 ## are not yet decided in the design docs; they are here only so the loop runs
 ## end to end. What The Merchant sells, and its prices, live in data/merchant/.
 
-# Floor and opponents
-const TABLES_PER_FLOOR := 3   # PLACEHOLDER: opponents to beat before the boss
-const PLAYER_HP := 20         # PLACEHOLDER
-const OPPONENT_HP := 20       # PLACEHOLDER
-const BOSS_HP := 30           # PLACEHOLDER: a "more powerful opponent"
+# Floor and Houses
+const TABLES_PER_FLOOR := 3   # PLACEHOLDER: Houses to beat before the boss
+const PLAYER_HEALTH := 20         # PLACEHOLDER
+const HOUSE_HEALTH := 20       # PLACEHOLDER
+const BOSS_HEALTH := 30           # PLACEHOLDER: a "more powerful opponent"
 
 # Money
 const STARTING_DEBT := 1000   # PLACEHOLDER: "a huge amount of debt"
-const WIN_BONUS_BASE := 3     # PLACEHOLDER: small bonus for beating an opponent, rising each table
+const WIN_BONUS_BASE := 3     # PLACEHOLDER: small bonus for beating a House, rising each table
 const BOSS_WINNINGS := 30     # PLACEHOLDER: "significant winnings"
 ## Debt borrowed to sit at a lost table again, by floor, table and how many
 ## retries that table has had (see BuyInScale; tune it in
@@ -29,11 +29,11 @@ const MOD_CRITICAL_HIT := &"critical_hit"
 
 # Critical Hit modifier (design-docs/modifier-damage-critical-hit.txt). These
 # will move onto the modifier itself once modifiers are their own classes.
-const CRIT_ROWS := 3                # rows in the panel
-const CRIT_SET_SIZE := 3            # Blades per row, all from a single throw
-const CRIT_DAMAGE_FRACTION := 0.5   # of the opponent's max health, unblockable
-const CRIT_BANK_PAYOUT_WIN := 100   # PLACEHOLDER: Coin for full rows when the table is won
-const CRIT_BANK_PAYOUT_LOSS := 25   # PLACEHOLDER: Coin for full rows when the table is lost
+const CRITICAL_HIT_ROWS := 3                # rows in the panel
+const CRITICAL_HIT_SET_SIZE := 3            # Blades per row, all from a single throw
+const CRITICAL_HIT_DAMAGE_FRACTION := 0.5   # of the House's max health, unblockable
+const CRITICAL_HIT_BANK_PAYOUT_WIN := 100   # PLACEHOLDER: Coin for full rows when the table is won
+const CRITICAL_HIT_BANK_PAYOUT_LOSS := 25   # PLACEHOLDER: Coin for full rows when the table is lost
 
 var coin := 0
 var favor := 0
@@ -60,28 +60,28 @@ func _init() -> void:
 func merchant_unlocked() -> bool:
 	return matches_played >= 1
 
-# ---------------------------------------------------------------- opponents --
+# -------------------------------------------------------------------- Houses --
 
 func is_boss() -> bool:
 	return table_index >= TABLES_PER_FLOOR
 
-func opponent_name() -> String:
+func house_name() -> String:
 	return "THE BOSS" if is_boss() else "DEALER %d" % (table_index + 1)
 
-func opponent_hp() -> int:
-	return BOSS_HP if is_boss() else OPPONENT_HP
+func house_health() -> int:
+	return BOSS_HEALTH if is_boss() else HOUSE_HEALTH
 
 func table_label() -> String:
 	if is_boss():
 		return "the Boss table"
 	return "table %d of %d" % [table_index + 1, TABLES_PER_FLOOR]
 
-## Winnings for beating the current opponent; beating successive opponents pays more.
+## Winnings for beating the current House; beating successive Houses pays more.
 func win_bonus() -> int:
 	return BOSS_WINNINGS if is_boss() else WIN_BONUS_BASE * (table_index + 1)
 
 ## Beating the current table: the player takes the winnings and one of the
-## opponent's dice, and moves on. Returns {"bonus": Coin won, "die": name of the die taken}.
+## House's dice, and moves on. Returns {"bonus": Coin won, "die": name of the die taken}.
 func beat_table() -> Dictionary:
 	var bonus := win_bonus()
 	var die := DieDef.standard()
@@ -89,7 +89,7 @@ func beat_table() -> Dictionary:
 		die.display_name = "Boss die (unique, still to be designed)"
 		floor_complete = true
 	else:
-		die.display_name = "Die from %s" % opponent_name().capitalize()
+		die.display_name = "Die from %s" % house_name().capitalize()
 		table_index += 1
 	retry_pending = false
 	retries_this_table = 0

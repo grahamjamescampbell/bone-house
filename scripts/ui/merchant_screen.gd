@@ -22,7 +22,7 @@ var _hand_box: HFlowContainer
 func _ready() -> void:
 	var box := _build_column(Color(0.02, 0, 0.04, 0.97), 12, 760.0)
 
-	box.add_child(UIStyle.label("THE MERCHANT", 36, UIStyle.FAVOUR))
+	box.add_child(UIStyle.label("THE MERCHANT", 36, UIStyle.FAVOR))
 	box.add_child(UIStyle.label("\"Mind the coat. Look at what's inside it.\"", 16, UIStyle.DIM))
 	_wallet = UIStyle.label("", 22, UIStyle.TEXT)
 	box.add_child(_wallet)
@@ -34,7 +34,7 @@ func _ready() -> void:
 	cols.add_theme_constant_override("separation", 40)
 	box.add_child(cols)
 	var wares := _add_column(cols, "WARES", UIStyle.GOLD)
-	var upgrades := _add_column(cols, "UPGRADES", UIStyle.FAVOUR)
+	var upgrades := _add_column(cols, "UPGRADES", UIStyle.FAVOR)
 	for item in MerchantCatalog.items():
 		_add_item(wares if item.is_ware() else upgrades, item)
 
@@ -66,7 +66,7 @@ func _add_item(column: Control, item: MerchantItem) -> void:
 	if not item.available:
 		column.add_child(UIStyle.label("%s  (not built yet)" % item.display_name, 14, LOCKED_COLOR))
 		return
-	var color := UIStyle.GOLD if item.currency == MerchantItem.Currency.COIN else UIStyle.FAVOUR
+	var color := UIStyle.GOLD if item.currency == MerchantItem.Currency.COIN else UIStyle.FAVOR
 	var btn := UIStyle.button("", color, Vector2(200, 40))
 	btn.tooltip_text = item.description
 	btn.pressed.connect(func() -> void: item_pressed.emit(item))

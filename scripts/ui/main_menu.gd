@@ -1,3 +1,4 @@
+class_name MainMenu
 extends Control
 
 func _ready() -> void:
@@ -34,4 +35,4 @@ func _ready() -> void:
 	vbox.add_child(enter_btn)
 
 func _on_enter_pressed() -> void:
-	get_tree().change_scene_to_file("res://scenes/Table.tscn")
+	get_tree().change_scene_to_file("res://scenes/table.tscn")

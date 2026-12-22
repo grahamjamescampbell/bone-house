@@ -1,4 +1,4 @@
-class_name HPBar
+class_name HealthBar
 extends Control
 
 ## A bare vector HUD bar: outline + proportional fill, no texture assets.

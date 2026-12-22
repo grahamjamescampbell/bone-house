@@ -42,12 +42,12 @@ func apply(_run: RunState) -> void:
 	pass
 
 ## Wares are the physical goods (dice and materials, usually Coin); upgrades are
-## everything that changes how the player plays (usually Favour).
+## everything that changes how the player plays (usually Favor).
 func is_ware() -> bool:
 	return category == Category.DIE or category == Category.MATERIAL
 
 func currency_name() -> String:
-	return "Coin" if currency == Currency.COIN else "Favour"
+	return "Coin" if currency == Currency.COIN else "Favor"
 
 ## The label for the item's button, given the run it would be bought in.
 func button_text(run: RunState) -> String:

@@ -1,4 +1,4 @@
-class_name DieVisual
+class_name DieIcon
 extends Control
 
 ## A single die, drawn as vector line-art (no sprites): the read-out of one
@@ -6,10 +6,10 @@ extends Control
 
 signal clicked(id: int)
 
-enum State { EMPTY, LIVE, BANKED, SKULLED, REMOVED, DUD }
+enum State { EMPTY, LIVE, KEPT, SKULLED, REMOVED, DUD }
 
 var id: int = 0
-var symbol: int = -1
+var face: int = -1
 var state: int = State.EMPTY
 var pool_color: Color = Color(0.35, 0.95, 0.55)
 
@@ -23,32 +23,32 @@ func setup(die_id: int, base_color: Color) -> void:
 	queue_redraw()
 
 func set_empty() -> void:
-	symbol = -1
+	face = -1
 	state = State.EMPTY
 	queue_redraw()
 
-## Shows a die that is already banked with the given face (used for the dealer,
+## Shows a die that is already kept with the given face (used for the House,
 ## whose result is decided before it is revealed).
-func show_banked(new_symbol: int) -> void:
-	symbol = new_symbol
-	state = State.BANKED
+func show_kept(new_face: int) -> void:
+	face = new_face
+	state = State.KEPT
 	queue_redraw()
 
-## Takes the die out of this hand's results (it was banked elsewhere). It looks
-## like an empty slot until the next hand restores it.
+## Takes the die out of this round's results (it went into the Critical Hit bank). It looks
+## like an empty slot until the next round restores it.
 func remove_from_results() -> void:
 	state = State.REMOVED
 	queue_redraw()
 
-func roll(new_symbol: int) -> void:
-	symbol = new_symbol
-	state = State.SKULLED if new_symbol == Sym.Kind.SKULL else State.LIVE
+func roll(new_face: int) -> void:
+	face = new_face
+	state = State.SKULLED if new_face == Face.Kind.SKULL else State.LIVE
 	queue_redraw()
 
-func toggle_bank() -> void:
+func toggle_keep() -> void:
 	if state == State.LIVE:
-		state = State.BANKED
-	elif state == State.BANKED:
+		state = State.KEPT
+	elif state == State.KEPT:
 		state = State.LIVE
 	queue_redraw()
 
@@ -63,12 +63,12 @@ func is_dud() -> bool:
 func is_live() -> bool:
 	return state == State.LIVE
 
-func is_banked() -> bool:
-	return state == State.BANKED
+func is_kept() -> bool:
+	return state == State.KEPT
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if state == State.LIVE or state == State.BANKED:
+		if state == State.LIVE or state == State.KEPT:
 			clicked.emit(id)
 
 func _draw() -> void:
@@ -83,9 +83,9 @@ func _draw() -> void:
 		State.EMPTY, State.REMOVED, State.DUD:
 			outline_color = Color(pool_color, 0.25)
 		State.SKULLED:
-			outline_color = Sym.symbol_color(Sym.Kind.SKULL)
+			outline_color = Face.color_of(Face.Kind.SKULL)
 			line_width = 2.5
-		State.BANKED:
+		State.KEPT:
 			outline_color = Color.WHITE
 			line_width = 3.0
 
@@ -97,29 +97,29 @@ func _draw() -> void:
 
 	var center := size / 2.0
 	var r: float = min(size.x, size.y) * 0.26
-	var sym_color := Sym.symbol_color(symbol)
-	_draw_symbol(symbol, center, r, sym_color)
+	var face_color := Face.color_of(face)
+	_draw_face(face, center, r, face_color)
 
-func _draw_symbol(kind: int, center: Vector2, r: float, color: Color) -> void:
-	match kind:
-		Sym.Kind.COIN:
+func _draw_face(face: int, center: Vector2, r: float, color: Color) -> void:
+	match face:
+		Face.Kind.COIN:
 			draw_arc(center, r, 0.0, TAU, 24, color, 2.0, true)
 			draw_line(center - Vector2(r * 0.55, 0.0), center + Vector2(r * 0.55, 0.0), color, 2.0)
-		Sym.Kind.BLADE:
+		Face.Kind.BLADE:
 			var tip := center + Vector2(-r, -r)
 			var hilt := center + Vector2(r * 0.6, r * 0.6)
 			draw_line(tip, hilt, color, 3.0)
 			var guard_dir := (hilt - tip).normalized().rotated(PI / 2.0) * (r * 0.35)
 			var guard_center := center + Vector2(r * 0.15, r * 0.15)
 			draw_line(guard_center - guard_dir, guard_center + guard_dir, color, 2.5)
-		Sym.Kind.WARD:
+		Face.Kind.WARD:
 			var pts := PackedVector2Array()
 			for i in range(6):
 				var a := TAU / 6.0 * i - PI / 2.0
 				pts.append(center + Vector2(cos(a), sin(a)) * r)
 			pts.append(pts[0])
 			draw_polyline(pts, color, 2.2)
-		Sym.Kind.FAVOR:
+		Face.Kind.FAVOR:
 			var pts2 := PackedVector2Array()
 			for i in range(10):
 				var a2 := TAU / 10.0 * i - PI / 2.0
@@ -127,7 +127,7 @@ func _draw_symbol(kind: int, center: Vector2, r: float, color: Color) -> void:
 				pts2.append(center + Vector2(cos(a2), sin(a2)) * rad)
 			pts2.append(pts2[0])
 			draw_polyline(pts2, color, 2.0)
-		Sym.Kind.SKULL:
+		Face.Kind.SKULL:
 			draw_arc(center + Vector2(0.0, -r * 0.15), r * 0.8, 0.0, TAU, 20, color, 2.0, true)
 			draw_circle(center + Vector2(-r * 0.3, -r * 0.2), r * 0.12, color)
 			draw_circle(center + Vector2(r * 0.3, -r * 0.2), r * 0.12, color)

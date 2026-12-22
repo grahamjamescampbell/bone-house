@@ -2,15 +2,15 @@ class_name BetPicker
 extends PanelContainer
 
 ## The face picker for a bet-reroll: a small panel with one button per face the
-## player could call. Each button shows the symbol and how many hits the
+## player could call. Each button shows the face and how many hits the
 ## rerolled dice are expected to land, so choosing is also a quick odds read.
 ## It only displays options and reports the choice; TableController builds the
 ## options (see TableController._bet_options) and does the rolling.
 ##
-## Each option is {"kind": Sym.Kind, "dice": number of rerolled dice that carry
+## Each option is {"face": Face.Kind, "dice": number of rerolled dice that carry
 ## the face, "expected": average hits, "chance": chance of at least one hit}.
 
-signal face_chosen(kind: int)
+signal face_chosen(face: int)
 
 var _row: HBoxContainer
 
@@ -42,14 +42,14 @@ func present(options: Array[Dictionary]) -> void:
 	reset_size()
 
 func _make_button(option: Dictionary) -> Button:
-	var kind: int = option.kind
+	var face: int = option.face
 	var hittable: bool = option.dice > 0
-	var text := "%s\n%.1f hits  ·  %d%%" % [Sym.display_name(kind), option.expected, roundi(option.chance * 100.0)]
-	var btn := UIStyle.button(text, Sym.symbol_color(kind), Vector2(150, 64), 14)
-	btn.icon = Sym.texture(kind)
+	var text := "%s\n%.1f hits  ·  %d%%" % [Face.display_name(face), option.expected, roundi(option.chance * 100.0)]
+	var btn := UIStyle.button(text, Face.color_of(face), Vector2(150, 64), 14)
+	btn.icon = Face.texture(face)
 	btn.add_theme_constant_override("icon_max_width", 30)
 	btn.disabled = not hittable
 	if not hittable:
 		btn.tooltip_text = "None of the dice you're rerolling has this face."
-	btn.pressed.connect(func() -> void: face_chosen.emit(kind))
+	btn.pressed.connect(func() -> void: face_chosen.emit(face))
 	return btn

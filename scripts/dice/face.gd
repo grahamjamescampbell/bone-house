@@ -1,7 +1,7 @@
-class_name Sym
+class_name Face
 extends RefCounted
 
-## Placeholder symbol set for the Bone House prototype.
+## The set of faces a die can show, for the Bone House prototype.
 ## Coin / Blade / Ward / Favor / Skull is explicitly the FIRST PASS set from
 ## the design doc, flagged there as "under active reconsideration" — swap
 ## the Kind enum and the tables below once the real symbols are settled,
@@ -29,21 +29,21 @@ const NAMES := {
 	Kind.COIN: "Coin",
 	Kind.BLADE: "Blade",
 	Kind.WARD: "Ward",
-	Kind.FAVOR: "Favour",
+	Kind.FAVOR: "Favor",
 	Kind.SKULL: "Skull",
 }
 
-static func display_name(kind: int) -> String:
-	return NAMES.get(kind, "?")
+static func display_name(face: int) -> String:
+	return NAMES.get(face, "?")
 
 static func roll(rng: RandomNumberGenerator) -> int:
 	return FACES[rng.randi_range(0, FACES.size() - 1)]
 
-static func symbol_color(kind: int) -> Color:
-	return COLORS.get(kind, Color.WHITE)
+static func color_of(face: int) -> Color:
+	return COLORS.get(face, Color.WHITE)
 
-## Face art for the 3D dice: one image per symbol, so any face on any die can
-## show any symbol. Swap a file in assets/symbols/ to restyle every die at once.
+## Face art for the 3D dice: one image per Face, so any side on any die can
+## show any Face. Swap a file in assets/symbols/ to restyle every die at once.
 const TEXTURE_PATHS := {
 	Kind.COIN: "res://assets/symbols/coin.png",
 	Kind.BLADE: "res://assets/symbols/blade.png",
@@ -52,5 +52,5 @@ const TEXTURE_PATHS := {
 	Kind.SKULL: "res://assets/symbols/skull.png",
 }
 
-static func texture(kind: int) -> Texture2D:
-	return load(TEXTURE_PATHS[kind]) as Texture2D
+static func texture(face: int) -> Texture2D:
+	return load(TEXTURE_PATHS[face]) as Texture2D

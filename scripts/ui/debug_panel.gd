@@ -9,7 +9,7 @@ extends PanelContainer
 signal critical_hit_toggled(enabled: bool)
 signal force_blades_toggled(enabled: bool)
 
-var _crit_toggle: CheckButton
+var _critical_hit_toggle: CheckButton
 var _blades_toggle: CheckButton
 
 func _ready() -> void:
@@ -25,16 +25,16 @@ func _ready() -> void:
 	add_child(box)
 	box.add_child(UIStyle.label("DEBUG", 12, Color(0.9, 0.3, 0.3), false))
 
-	_crit_toggle = _add_toggle(box, "Critical Hit modifier")
-	_crit_toggle.toggled.connect(func(on: bool) -> void: critical_hit_toggled.emit(on))
+	_critical_hit_toggle = _add_toggle(box, "Critical Hit modifier")
+	_critical_hit_toggle.toggled.connect(func(on: bool) -> void: critical_hit_toggled.emit(on))
 	_blades_toggle = _add_toggle(box, "Fake rolls: all Blades")
 	_blades_toggle.toggled.connect(func(on: bool) -> void: force_blades_toggled.emit(on))
 
 ## Shows the modifier's real state without firing the signal (for when the run
 ## changes the modifier itself, e.g. buying it from the Merchant).
 func set_critical_hit(enabled: bool) -> void:
-	if _crit_toggle.button_pressed != enabled:
-		_crit_toggle.set_pressed_no_signal(enabled)
+	if _critical_hit_toggle.button_pressed != enabled:
+		_critical_hit_toggle.set_pressed_no_signal(enabled)
 
 func _add_toggle(parent: Control, text: String) -> CheckButton:
 	var toggle := CheckButton.new()

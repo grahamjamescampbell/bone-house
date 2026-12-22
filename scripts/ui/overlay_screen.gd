@@ -1,7 +1,7 @@
 class_name OverlayScreen
 extends Control
 
-## Base for the full-screen panels drawn over the table (away screen, Merchant):
+## Base for the full-screen panels drawn over the table (lobby, Merchant):
 ## a dimmed backdrop that swallows clicks, with a centred column to fill.
 
 func _init() -> void:
