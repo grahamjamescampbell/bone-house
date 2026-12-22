@@ -14,9 +14,9 @@ func set_ratio(r: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var size := get_size()
+	var box_size := get_size()
 	var pad := 2.0
-	var rect := Rect2(Vector2(pad, pad), size - Vector2(pad * 2.0, pad * 2.0))
+	var rect := Rect2(Vector2(pad, pad), box_size - Vector2(pad * 2.0, pad * 2.0))
 	draw_rect(rect, Color(1, 1, 1, 0.25), false, 2.0)
 
 	var fill_color := bar_color

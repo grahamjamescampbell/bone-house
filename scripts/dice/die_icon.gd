@@ -72,9 +72,9 @@ func _gui_input(event: InputEvent) -> void:
 			clicked.emit(id)
 
 func _draw() -> void:
-	var size := get_size()
+	var box_size := get_size()
 	var pad := 4.0
-	var rect := Rect2(Vector2(pad, pad), size - Vector2(pad * 2.0, pad * 2.0))
+	var rect := Rect2(Vector2(pad, pad), box_size - Vector2(pad * 2.0, pad * 2.0))
 
 	var outline_color: Color = pool_color
 	var line_width := 2.0
@@ -95,13 +95,13 @@ func _draw() -> void:
 	if state == State.EMPTY or state == State.REMOVED or state == State.DUD:
 		return
 
-	var center := size / 2.0
-	var r: float = min(size.x, size.y) * 0.26
+	var center := box_size / 2.0
+	var r: float = min(box_size.x, box_size.y) * 0.26
 	var face_color := Face.color_of(face)
 	_draw_face(face, center, r, face_color)
 
-func _draw_face(face: int, center: Vector2, r: float, color: Color) -> void:
-	match face:
+func _draw_face(shown_face: int, center: Vector2, r: float, color: Color) -> void:
+	match shown_face:
 		Face.Kind.COIN:
 			draw_arc(center, r, 0.0, TAU, 24, color, 2.0, true)
 			draw_line(center - Vector2(r * 0.55, 0.0), center + Vector2(r * 0.55, 0.0), color, 2.0)

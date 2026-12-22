@@ -49,9 +49,9 @@ func _ready() -> void:
 
 	var leave := UIStyle.button("LEAVE", UIStyle.GOOD, Vector2(200, 40))
 	leave.pressed.connect(func() -> void: leave_pressed.emit())
-	var wrap := CenterContainer.new()
-	wrap.add_child(leave)
-	box.add_child(wrap)
+	var centered := CenterContainer.new()
+	centered.add_child(leave)
+	box.add_child(centered)
 
 func _add_column(parent: Control, heading: String, color: Color) -> VBoxContainer:
 	var col := VBoxContainer.new()
