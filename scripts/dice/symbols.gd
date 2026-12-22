@@ -25,6 +25,17 @@ const COLORS := {
 	Kind.SKULL: Color(1.0, 0.22, 0.20),
 }
 
+const NAMES := {
+	Kind.COIN: "Coin",
+	Kind.BLADE: "Blade",
+	Kind.WARD: "Ward",
+	Kind.FAVOR: "Favour",
+	Kind.SKULL: "Skull",
+}
+
+static func display_name(kind: int) -> String:
+	return NAMES.get(kind, "?")
+
 static func roll(rng: RandomNumberGenerator) -> int:
 	return FACES[rng.randi_range(0, FACES.size() - 1)]
 

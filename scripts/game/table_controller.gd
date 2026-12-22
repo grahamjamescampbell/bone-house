@@ -36,6 +36,7 @@ const BEAT := 0.5
 const STRIKE_TIME := 0.38
 const FADE_TIME := 0.22
 const FLASH_TIME := 0.08
+const BET_RESULT_PAUSE := 1.0          # how long a bet's result stays up before the round resolves
 const RAIL_TIME := 0.35                # how long a die takes to slide onto the tray's rail (DiceTray)
 const FLOW_TIME := MOVE_TIME + 0.1     # a currency die travelling to its counter
 const FLOW_STAGGER := 0.15
@@ -90,7 +91,8 @@ var debug_panel: DebugPanel
 var player_holder: Control
 
 var roll_btn: Button
-var push_btn: Button
+var bet_btn: Button
+var bet_picker: BetPicker
 var stick_btn: Button
 
 var away: AwayScreen
@@ -297,7 +299,7 @@ func _build_ui() -> void:
 	button_row.add_theme_constant_override("separation", 16)
 	root.add_child(button_row)
 	roll_btn = _add_action_button(button_row, "ROLL", PLAYER_COLOR, _on_roll_pressed)
-	push_btn = _add_action_button(button_row, "PUSH", Sym.symbol_color(Sym.Kind.WARD), _on_push_pressed)
+	bet_btn = _add_action_button(button_row, "BET", Sym.symbol_color(Sym.Kind.WARD), _on_bet_pressed)
 	stick_btn = _add_action_button(button_row, "STICK", DEALER_COLOR, _on_stick_pressed)
 	_add_action_button(button_row, "EXIT", Color(0.65, 0.65, 0.6), get_tree().quit)
 
@@ -305,6 +307,10 @@ func _build_ui() -> void:
 	crit_panel.bank_pressed.connect(_on_crit_bank_pressed)
 	crit_panel.use_pressed.connect(_on_crit_use_pressed)
 	_add_side_panel(crit_panel)
+
+	bet_picker = BetPicker.new()
+	bet_picker.face_chosen.connect(_on_bet_face_chosen)
+	add_child(bet_picker)
 
 	if OS.is_debug_build():
 		_build_debug_panel()
@@ -449,25 +455,94 @@ func _on_roll_pressed() -> void:
 	await _roll_player_dice(player_dice.duplicate())
 	if _check_player_bust():
 		return
-	message_label.text = "Click dice to keep them, push the rest, or stick."
+	message_label.text = "Click dice to keep them. BET calls a face and rerolls the rest, or stick."
 	_refresh_all()
 
-func _on_push_pressed() -> void:
-	if game_over or not hand_rolled or animating:
+## The bet: the player's only reroll. It rerolls every die that hasn't been kept
+## (Skulls stay as they are), after the player calls the one face that will count.
+func _on_bet_pressed() -> void:
+	if not _can_bet():
 		return
-	if not _has_live_die():
-		message_label.text = "Nothing left to push — bank it or stick."
-		_refresh_all()
+	if bet_picker.visible:
+		bet_picker.hide()
 		return
+	_show_bet_picker()
+
+func _can_bet() -> bool:
+	return hand_rolled and not (game_over or animating or awaiting_continue) and _has_live_die()
+
+func _live_dice() -> Array[DieVisual]:
 	var live: Array[DieVisual] = []
 	for dv in player_dice:
 		if dv.is_live():
 			live.append(dv)
+	return live
+
+func _show_bet_picker() -> void:
+	bet_picker.present(_bet_options())
+	bet_picker.show()
+	await get_tree().process_frame   # let the panel take its size before placing it
+	_place_bet_picker()
+
+## Centres the picker over the BET button, kept on screen.
+func _place_bet_picker() -> void:
+	var x := bet_btn.global_position.x + bet_btn.size.x * 0.5 - bet_picker.size.x * 0.5
+	x = clampf(x, 8.0, size.x - bet_picker.size.x - 8.0)
+	bet_picker.global_position = Vector2(x, bet_btn.global_position.y - bet_picker.size.y - 10.0)
+
+## One option per face the hand can show (bar Skull, which can't be called): how
+## many of the dice that would be rerolled carry it, how many hits to expect and
+## the chance of at least one.
+func _bet_options() -> Array[Dictionary]:
+	var live := _live_dice()
+	var kinds: Array[int] = []
+	for i in range(player_dice.size()):
+		for face in run.hand_def(i).faces:
+			if face != Sym.Kind.SKULL and not kinds.has(face):
+				kinds.append(face)
+	kinds.sort()
+	var options: Array[Dictionary] = []
+	for kind in kinds:
+		var dice := 0
+		var expected := 0.0
+		var miss := 1.0
+		for dv in live:
+			var def := run.hand_def(dv.id)
+			var p := float(def.faces.count(kind)) / float(def.faces.size())
+			if p > 0.0:
+				dice += 1
+			expected += p
+			miss *= 1.0 - p
+		options.append({"kind": kind, "dice": dice, "expected": expected, "chance": 1.0 - miss})
+	return options
+
+## The player called `kind`: throw every unkept die. A die that lands on the
+## called face is kept and scores; any other die (bar Skulls, which still count
+## against the player) is a dud. The round then resolves by itself.
+func _on_bet_face_chosen(kind: int) -> void:
+	bet_picker.hide()
+	var live := _live_dice()
+	if live.is_empty() or not _can_bet():
+		return
 	await _roll_player_dice(live)
+	var hits := 0
+	for dv in live:
+		if not dv.is_live():
+			continue        # a Skull
+		if dv.symbol == kind:
+			dv.toggle_bank()
+			tray.move_to_rail(dv.id)
+			hits += 1
+		else:
+			dv.mark_dud()
+	_refresh_all()
 	if _check_player_bust():
 		return
-	message_label.text = "Pushed. The House is patient."
+	message_label.text = "You called %s: %d hit. The round resolves." % [Sym.display_name(kind), hits]
+	animating = true
 	_refresh_all()
+	await get_tree().create_timer(BET_RESULT_PAUSE).timeout
+	_stick()
 
 func _check_player_bust() -> bool:
 	if player_skulls < BUST_LIMIT:
@@ -507,11 +582,18 @@ func _refresh_tray_marks() -> void:
 			mark = Color(0.2, 1.0, 0.4)
 		elif dv.state == DieVisual.State.SKULLED:
 			mark = Color(1.0, 0.15, 0.15)
+		elif dv.is_dud():
+			mark = Color(0.25, 0.25, 0.3)
 		tray.set_die_mark(dv.id, mark)
 
 func _on_stick_pressed() -> void:
 	if game_over or not hand_rolled or animating:
 		return
+	_stick()
+
+## Ends the player's turn (also what resolves the round after a bet).
+func _stick() -> void:
+	bet_picker.hide()
 	# Sticking ends the turn, so anything still live is banked automatically
 	# (a live die can't help you any other way once you've stopped pushing) and
 	# slides onto the rail with the dice already kept.
@@ -921,12 +1003,24 @@ func _refresh_all() -> void:
 
 	_refresh_critical_hit()
 	_refresh_tray_marks()
+	_refresh_bet_picker()
 
 	var locked := game_over or animating
 	roll_btn.text = "CONTINUE" if awaiting_continue else "ROLL"
 	roll_btn.disabled = locked or (hand_rolled and not awaiting_continue)
-	push_btn.disabled = locked or awaiting_continue or not hand_rolled or not _has_live_die()
+	bet_btn.disabled = locked or awaiting_continue or not hand_rolled or not _has_live_die()
 	stick_btn.disabled = locked or awaiting_continue or not hand_rolled
+
+## Keeps the open picker in step with the hand (locking a die changes the odds).
+## Closes it when a bet is no longer possible.
+func _refresh_bet_picker() -> void:
+	if not bet_picker.visible:
+		return
+	if _can_bet():
+		bet_picker.present(_bet_options())
+		_place_bet_picker()
+	else:
+		bet_picker.hide()
 
 func _has_live_die() -> bool:
 	for dv in player_dice:

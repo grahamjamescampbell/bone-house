@@ -6,7 +6,7 @@ extends Control
 
 signal clicked(id: int)
 
-enum State { EMPTY, LIVE, BANKED, SKULLED, REMOVED }
+enum State { EMPTY, LIVE, BANKED, SKULLED, REMOVED, DUD }
 
 var id: int = 0
 var symbol: int = -1
@@ -52,6 +52,14 @@ func toggle_bank() -> void:
 		state = State.LIVE
 	queue_redraw()
 
+## A die that missed the called face in a bet-reroll: it counts for nothing.
+func mark_dud() -> void:
+	state = State.DUD
+	queue_redraw()
+
+func is_dud() -> bool:
+	return state == State.DUD
+
 func is_live() -> bool:
 	return state == State.LIVE
 
@@ -72,7 +80,7 @@ func _draw() -> void:
 	var line_width := 2.0
 
 	match state:
-		State.EMPTY, State.REMOVED:
+		State.EMPTY, State.REMOVED, State.DUD:
 			outline_color = Color(pool_color, 0.25)
 		State.SKULLED:
 			outline_color = Sym.symbol_color(Sym.Kind.SKULL)
@@ -84,7 +92,7 @@ func _draw() -> void:
 	draw_rect(rect, outline_color, false, line_width)
 
 
-	if state == State.EMPTY or state == State.REMOVED:
+	if state == State.EMPTY or state == State.REMOVED or state == State.DUD:
 		return
 
 	var center := size / 2.0

@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bone House code map</title>
+<meta name="claude:search" content="Interactive map of the Bone House Godot project. Three views: a who-uses-whom map of every script, scene and data file with colour-coded links, an inheritance family tree from Godot's engine classes down to the project's own, and the live node tree the game builds at runtime. Click any box for a plain-English explanation and links to related files.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#ffffff; --ink:#1c1b19; --muted:#6a665e; --line:#d9d4c8; --accent:#7a2e22;
+  --g-entry:#e7e2d3; --g-game:#f3d9d4; --g-ui:#d9e6f2; --g-dice:#f4e6c3; --g-merchant:#d8ecd9; --g-data:#e8ddf0; --g-external:#ecebe8;
+  --e-creates:#2a6fb5; --e-uses:#8a867c; --e-extends:#8a3fb0; --e-attached:#18857a; --e-instance:#b87310; --e-loads:#3c8a2e; --e-signal:#c8372b;
+  --sel:#7a2e22;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16171a; --surface:#1f2024; --ink:#ecebe6; --muted:#a09d94; --line:#34353a; --accent:#e6a08f;
+    --g-entry:#33322c; --g-game:#4a2a26; --g-ui:#22384d; --g-dice:#4a3f22; --g-merchant:#244029; --g-data:#3a2c4a; --g-external:#2c2d30;
+    --e-creates:#6aa8ee; --e-uses:#8f8c84; --e-extends:#c487e6; --e-attached:#4fc4b6; --e-instance:#e0a24a; --e-loads:#7bcb68; --e-signal:#f07a6e;
+    --sel:#e6a08f;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16171a; --surface:#1f2024; --ink:#ecebe6; --muted:#a09d94; --line:#34353a; --accent:#e6a08f;
+  --g-entry:#33322c; --g-game:#4a2a26; --g-ui:#22384d; --g-dice:#4a3f22; --g-merchant:#244029; --g-data:#3a2c4a; --g-external:#2c2d30;
+  --e-creates:#6aa8ee; --e-uses:#8f8c84; --e-extends:#c487e6; --e-attached:#4fc4b6; --e-instance:#e0a24a; --e-loads:#7bcb68; --e-signal:#f07a6e;
+  --sel:#e6a08f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"Segoe UI",system-ui,sans-serif}
+header{padding:18px 24px 6px}
+h1{font:600 22px/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+header p{margin:0;color:var(--muted);max-width:80ch}
+.tabs{display:flex;gap:4px;padding:10px 24px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{border:1px solid transparent;border-bottom:none;background:none;color:var(--muted);padding:8px 14px;font:inherit;cursor:pointer;border-radius:6px 6px 0 0}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);border-color:var(--line);font-weight:600;position:relative;top:1px}
+.tab:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;align-items:start}
+.stage{padding:14px 24px 40px;min-width:0}
+.panel{position:sticky;top:0;max-height:100vh;overflow:auto;padding:16px 18px 40px;border-left:1px solid var(--line);background:var(--surface)}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.panel{position:static;max-height:none;border-left:none;border-top:1px solid var(--line)}}
+.intro{color:var(--muted);margin:0 0 10px;max-width:90ch}
+.controls{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 12px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer;user-select:none;padding:2px 6px;border-radius:4px}
+.chip input{margin:0}
+.sw{width:22px;height:0;border-top:3px solid var(--c);display:inline-block}
+.sw.dashed{border-top-style:dashed}.sw.dotted{border-top-style:dotted}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+svg text{font-family:inherit}
+.node{cursor:pointer}
+.node rect{stroke:var(--line);stroke-width:1.2}
+.node.dormant rect{stroke-dasharray:4 3}
+.node:hover rect{stroke:var(--ink)}
+.node.sel rect{stroke:var(--sel);stroke-width:3}
+.node.dim{opacity:.28}
+.node .t1{font-size:13px;font-weight:600;fill:var(--ink)}
+.node .t2{font-size:11px;fill:var(--muted)}
+.frame rect{fill:none;stroke:var(--line);stroke-dasharray:2 4;stroke-width:1.5}
+.frame text{font-size:11px;fill:var(--muted)}
+.edge{fill:none;stroke-width:1.6;opacity:.8}
+.edge.dim{opacity:.07}
+.edge.hot{opacity:1;stroke-width:2.8}
+.legend-groups{display:flex;gap:6px 14px;flex-wrap:wrap;margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+.gdot{width:14px;height:14px;border-radius:3px;border:1px solid var(--line);display:inline-block;vertical-align:-2px;margin-right:5px;background:var(--c)}
+.panel h2{font:600 18px/1.25 Georgia,serif;margin:0 0 2px;word-break:break-word}
+.panel .sub{color:var(--muted);font-size:12.5px;margin-bottom:6px}
+.panel code,.path{font:12px/1.4 ui-monospace,Consolas,monospace;background:var(--bg);padding:1px 5px;border-radius:4px;word-break:break-word;white-space:normal}
+.panel h3{font:600 11.5px/1 sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+.panel ul{margin:0;padding:0;list-style:none}
+.panel li{margin:0 0 4px}
+.link{background:none;border:none;color:var(--accent);padding:0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px;text-align:left}
+.kind{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--bg);border:1px solid var(--line);color:var(--muted);margin-right:4px}
+.idea{border-left:3px solid var(--accent);padding:2px 0 2px 10px;margin:10px 0 0}
+.how{color:var(--muted);font-size:12.5px}
+.empty{color:var(--muted)}
+.rt{list-style:none;margin:0;padding-left:20px;border-left:1px dotted var(--line)}
+.rt.root{padding-left:0;border-left:none}
+.rt li{margin:3px 0}
+.rt .row{display:inline-flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:2px 8px;border-radius:5px;border:1px solid transparent}
+.rt .row.proj{background:var(--c);border-color:var(--line);cursor:pointer}
+.rt .row.proj:hover{border-color:var(--ink)}
+.rt .nm{font-weight:600}.rt .cls{font:12px ui-monospace,Consolas,monospace;color:var(--muted)}.rt .nt{font-size:12.5px;color:var(--muted)}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin:8px 0 18px}
+.mem button{all:unset;cursor:pointer;display:block;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.mem button:hover{border-color:var(--ink)}
+.mem b{display:block}.mem span{color:var(--muted);font-size:12.5px}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:14px}
+.gl div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.gl b{display:block;font-family:Georgia,serif}
+.reset{font:inherit;font-size:12.5px;padding:3px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}.reset:hover{border-color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bone House code map</h1>
+  <p>Every script, scene and data file in the project, and how they connect. Click any box to see what it does in plain English and which Godot idea it shows off.</p>
+</header>
+<div class="tabs" role="tablist" aria-label="Views">
+  <button class="tab" role="tab" id="tab-map" aria-selected="true" data-view="map">1. Who uses whom</button>
+  <button class="tab" role="tab" id="tab-tree" aria-selected="false" data-view="tree">2. Family tree</button>
+  <button class="tab" role="tab" id="tab-run" aria-selected="false" data-view="run">3. What the game builds</button>
+</div>
+<div class="layout">
+  <main class="stage">
+    <section id="view-map" role="tabpanel" aria-labelledby="tab-map">
+      <p class="intro">Arrows run from the file doing the work to the file it relies on. Signal arrows run the other way round: from the widget that announces something to the controller that listens. Fainter links to shared helpers (Sym, UIStyle, VectorUtils) appear when you click a box or tick the option.</p>
+      <div class="legend-groups" id="groupLegend"></div>
+      <div class="controls" id="edgeControls"></div>
+      <div class="scroll"><svg id="mapSvg" role="img" aria-label="Map of the Bone House project files and the links between them"></svg></div>
+    </section>
+    <section id="view-tree" role="tabpanel" aria-labelledby="tab-tree" hidden>
+      <p class="intro">Read left to right: each class gets everything its parent has, then adds its own. Grey boxes are built into Godot. Coloured boxes are yours. Dashed outline means not used by the running game.</p>
+      <div class="scroll"><svg id="treeSvg" role="img" aria-label="Inheritance family tree from Godot's Object class down to the Bone House classes"></svg></div>
+    </section>
+    <section id="view-run" role="tabpanel" aria-labelledby="tab-run" hidden>
+      <p class="intro">What actually exists once you press Play and sit at a table. Almost everything below is created by <button class="link" data-goto="tc">table_controller.gd</button> in code when the scene starts. Coloured rows are your own classes; click one to jump to its file.</p>
+      <h3 style="margin:0 0 4px;font:600 15px Georgia,serif">Nodes in the scene tree</h3>
+      <div id="runTree" class="scroll" style="padding:12px"></div>
+      <h3 style="margin:18px 0 0;font:600 15px Georgia,serif">Objects in memory, outside the tree</h3>
+      <p class="intro" style="margin-top:2px">These aren't nodes. They don't draw anything or sit in the tree; they just hold data and rules.</p>
+      <div class="mem" id="memList"></div>
+    </section>
+    <h3 style="margin:22px 0 0;font:600 15px Georgia,serif">Six words that keep coming up</h3>
+    <div class="gl" id="gloss"></div>
+  </main>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</div>
+<script>
+// Data for the Bone House code map. Every box and line in the diagrams comes
+// from this file, so a new script is one new entry here.
+//
+// Groups colour the boxes. Kinds describe the file. Edge kinds:
+//   creates  one object builds another (X.new(), instantiate())
+//   uses     one file calls or refers to another
+//   extends  inheritance: the child gets everything the parent has
+//   attached a scene has this script on one of its nodes
+//   instance a .tres data file is a saved copy of this script's class
+//   loads    code loads a file or scene by path
+//   signal   an object announces something; the listener is on the arrow's head
+
+window.GROUPS = {
+  entry:    { label: "Start-up",            css: "--g-entry" },
+  game:     { label: "Game rules and state", css: "--g-game" },
+  ui:       { label: "Interface widgets",   css: "--g-ui" },
+  dice:     { label: "Dice",                css: "--g-dice" },
+  merchant: { label: "The Merchant",        css: "--g-merchant" },
+  data:     { label: "Data files (.tres)",  css: "--g-data" },
+  external: { label: "Template and tools",  css: "--g-external" }
+};
+
+// x, y, w, h place a box on the map. "helper" boxes are used by many files, so
+// their lines stay hidden until the box is selected or "helper links" is on.
+window.NODES = [
+  { id: "project", name: "project.godot", sub: "project settings", path: "project.godot", kind: "config", group: "entry", x: 20, y: 30,
+    desc: "The project's settings file. It sets the window to 1280 by 720, the GL Compatibility renderer, 120 physics ticks a second, and names the scene that starts first.",
+    idea: "run/main_scene points at Main.tscn. When you press Play, Godot loads that scene and runs it. Nothing else starts by itself." },
+
+  { id: "main_scn", name: "Main.tscn", sub: "scene", path: "scenes/Main.tscn", kind: "scene", group: "entry", x: 20, y: 110,
+    desc: "The title screen as a scene: a single Control node called Main with main_menu.gd attached.",
+    idea: "A scene is a saved tree of nodes (a .tscn text file). Scenes can be loaded, swapped, and nested inside each other. This one is a tree of one node; its script builds the rest." },
+
+  { id: "main_menu", name: "main_menu.gd", sub: "extends Control", path: "scripts/ui/main_menu.gd", kind: "script", group: "entry", x: 20, y: 190,
+    desc: "Builds the title screen in code (black background, the BONE HOUSE heading, one button). The button swaps to the Table scene.",
+    idea: "_ready() runs once, when the node joins the running scene. Here it builds the whole screen out of nodes instead of placing them in the editor. get_tree().change_scene_to_file() replaces the current scene with another.",
+    look: ["_ready() builds the screen", "_on_enter_pressed() changes scene"] },
+
+  { id: "table_scn", name: "Table.tscn", sub: "scene", path: "scenes/Table.tscn", kind: "scene", group: "entry", x: 20, y: 330,
+    desc: "The game table as a scene: one Control node called Table with table_controller.gd attached. Everything you see on the table is created by that script when the scene starts.",
+    idea: "A scene can be almost empty. Building the interface in code keeps it in one place you can search and edit as text." },
+
+  { id: "tc", name: "table_controller.gd", sub: "extends Control · the conductor", path: "scripts/game/table_controller.gd", kind: "script", group: "game", x: 268, y: 300, w: 206, h: 130, hero: true,
+    desc: "The conductor. It builds the table's screen, owns the run's data (a RunState), and runs a hand: roll, keep, bet or stick, the dealer's turn, the clash animation, winning or losing the table, and the retry buy-in. It talks to every widget and reacts when they send signals.",
+    idea: "A controller script. Calls go down (the controller tells widgets what to show). Signals come up (a widget announces 'I was clicked' without knowing who listens). It is the biggest file because it holds the game's rules.",
+    look: ["_ready(), _build_ui(), _build_overlays()", "_begin_sitting() starts a table", "_on_roll_pressed(), _on_bet_pressed(), _on_bet_face_chosen(), _stick()", "_animate_clash() plays the fight", "_end_game() handles the win or loss and the away screen", "_refresh_all() redraws numbers, buttons and dice tints"] },
+
+  { id: "run_state", name: "RunState", sub: "RefCounted", path: "scripts/game/run_state.gd", kind: "script", group: "game", x: 560, y: 20,
+    desc: "Everything the player carries from table to table: Coin, Favour, debt, which floor and table they're on, the dice they own (the library) and which of them are in the hand, modifiers, materials, and what they've bought. It also holds the rules for buying from the Merchant, beating or losing a table, and the retry buy-in.",
+    idea: "RefCounted means a plain object with no place in the scene tree. It exists only in memory, held by the variable `run` in TableController, and is freed when nothing holds it. Restarting the run is just RunState.new().",
+    look: ["buy(item)", "beat_table() and lose_table()", "borrow_buy_in() and buy_in_cost()", "hand_def(slot) and fill_hand()"] },
+
+  { id: "buyin", name: "BuyInScale", sub: "Resource", path: "scripts/game/buy_in_scale.gd", kind: "script", group: "game", x: 1100, y: 20,
+    desc: "The formula for what it costs to retry a lost table: base × floor × table × (1 + linear × n + quadratic × n²). Its numbers are editable in the Inspector panel.",
+    idea: "A script that extends Resource and marks variables with @export becomes editable data. You tune numbers in the editor's Inspector instead of in code." },
+
+  { id: "retryres", name: "retry_buy_in.tres", sub: "BuyInScale data", path: "data/economy/retry_buy_in.tres", kind: "resource", group: "data", x: 840, y: 20,
+    desc: "A saved BuyInScale: base 50, linear 0.15, quadratic 0.05, plus the table and floor multipliers. Open it in the editor to tune retry prices.",
+    idea: "A .tres file is a text file holding a Resource's saved values. Its `script =` line says which script it is an instance of." },
+
+  { id: "diedef", name: "DieDef", sub: "Resource", path: "scripts/dice/die_def.gd", kind: "script", group: "dice", x: 840, y: 92,
+    desc: "One die's blueprint: which symbol sits on each of its six faces. RunState keeps one per die you own, the dice tray reads it to paint the 3D die, and the bet picker reads it to know which faces exist.",
+    idea: "Separating what a die is (DieDef, data) from a die on screen (BoneDie in 3D, DieVisual in 2D) means a new kind of die is just a new DieDef." },
+
+  { id: "overlay", name: "OverlayScreen", sub: "Control", path: "scripts/ui/overlay_screen.gd", kind: "script", group: "ui", x: 840, y: 170,
+    desc: "The base for full-screen panels drawn over the table. It provides the dark backdrop that swallows clicks and a centred column for the subclass to fill. It starts hidden.",
+    idea: "Inheritance: AwayScreen and MerchantScreen both `extends OverlayScreen`, so they get its backdrop and _build_column() without repeating it." },
+
+  { id: "away", name: "AwayScreen", sub: "extends OverlayScreen", path: "scripts/ui/away_screen.gd", kind: "script", group: "ui", x: 560, y: 100,
+    desc: "The screen shown after you leave a table: wallet, debt, dice owned, and buttons for the Merchant, paying debt, sitting again (or borrowing the buy-in) and restarting the run. It only displays and announces button presses.",
+    idea: "Signals. This screen never calls game code. It emits `sit_pressed`, and TableController has connected a function to it. Widgets stay reusable because they don't know who is listening.",
+    signals: ["sit_pressed", "pay_debt_pressed", "restart_pressed", "merchant_pressed"] },
+
+  { id: "mscreen", name: "MerchantScreen", sub: "extends OverlayScreen", path: "scripts/ui/merchant_screen.gd", kind: "script", group: "ui", x: 560, y: 170,
+    desc: "The shop: one button per item built from the catalogue, a wallet line, and the row for swapping dice in and out of your hand. It emits which item was pressed. The controller does the buying.",
+    idea: "The screen is built from a list of data. Add an item file to data/merchant/ and a button appears with no UI code changed.",
+    signals: ["item_pressed", "hand_toggled", "leave_pressed"] },
+
+  { id: "crit", name: "CriticalHitPanel", sub: "PanelContainer", path: "scripts/ui/critical_hit_panel.gd", kind: "script", group: "ui", x: 560, y: 240,
+    desc: "The Critical Hit modifier's panel: three rows of three Blade slots, the BANK button with its red pulse, and a gold pulsing title you click to unleash it. It only displays. The rules live in TableController.",
+    idea: "_process(delta) runs every frame, which is how the pulsing works. The panel switches processing on only while something is pulsing, so it costs nothing the rest of the time.",
+    signals: ["bank_pressed", "use_pressed"] },
+
+  { id: "bet", name: "BetPicker", sub: "PanelContainer", path: "scripts/ui/bet_picker.gd", kind: "script", group: "ui", x: 560, y: 310,
+    desc: "The face picker that appears when you press BET: one button per face your hand can show, with expected hits and the chance of at least one. It emits the face you chose.",
+    idea: "present(options) takes a list of dictionaries and builds the buttons. The picker never looks at the game; the controller gives it everything it shows.",
+    signals: ["face_chosen"] },
+
+  { id: "debug", name: "DebugPanel", sub: "PanelContainer", path: "scripts/ui/debug_panel.gd", kind: "script", group: "ui", x: 560, y: 380,
+    desc: "Developer switches: Critical Hit on or off, and fake all-Blade rolls. TableController only creates it in debug builds, so it never ships.",
+    idea: "OS.is_debug_build() is true when you run from the editor and false in an exported game.",
+    signals: ["critical_hit_toggled", "force_blades_toggled"] },
+
+  { id: "hpbar", name: "HPBar", sub: "Control", path: "scripts/ui/hp_bar.gd", kind: "script", group: "ui", x: 560, y: 450,
+    desc: "A health bar drawn entirely in code: an outline and a fill that changes colour as health drops.",
+    idea: "_draw() lets a Control paint itself with lines and rectangles. queue_redraw() asks for a repaint when the value changes." },
+
+  { id: "dievis", name: "DieVisual", sub: "Control", path: "scripts/dice/die_visual.gd", kind: "script", group: "dice", x: 560, y: 520,
+    desc: "A 2D die icon drawn with lines. It draws the dealer's dice row, and for the player it appears only during the clash: each banked 3D die is swapped for one of these, which then flies to the fight or the counters.",
+    idea: "Two representations of one die: the 3D one you throw and click, and this 2D one that is easy to animate across the interface.",
+    signals: ["clicked (not used now)"] },
+
+  { id: "tray", name: "DiceTray", sub: "SubViewportContainer", path: "scripts/dice/dice_tray.gd", kind: "script", group: "dice", x: 560, y: 650,
+    desc: "A window into a separate 3D world: felt floor, invisible walls, a camera looking straight down. It throws the physics dice, waits for them to settle, reads the face that is up, lets you click dice, slides kept dice onto the rail, and tints or pulses them.",
+    idea: "A SubViewport is a second screen inside your game, rendered separately. SubViewportContainer puts it into the interface like any other control. That's how a 3D scene sits inside a 2D layout.",
+    signals: ["die_clicked"],
+    look: ["roll(defs, keys) throws and returns the faces", "move_to_rail(key)", "set_die_mark() and set_die_pulse()", "_key_at() works out which die a click hit"] },
+
+  { id: "sym", name: "Sym", sub: "RefCounted · helper", path: "scripts/dice/symbols.gd", kind: "script", group: "dice", x: 840, y: 490, helper: true,
+    desc: "The symbol dictionary: the five kinds (Coin, Blade, Ward, Favour, Skull), their colours and names, the standard face layout, rolling one die, and the picture for each symbol.",
+    idea: "An enum names the symbols. Static functions such as Sym.roll() and Sym.texture() are called straight from the class name without creating an object. A good home for shared constants." },
+
+  { id: "uistyle", name: "UIStyle", sub: "RefCounted · helper", path: "scripts/ui/ui_style.gd", kind: "script", group: "ui", x: 840, y: 330, helper: true,
+    desc: "The shared look for the interface: the colour palette, and functions that build a styled Label or Button. Almost every screen calls it so they all match.",
+    idea: "A static helper. Change a colour here and every screen changes." },
+
+  { id: "catalog", name: "MerchantCatalog", sub: "RefCounted", path: "scripts/merchant/merchant_catalog.gd", kind: "script", group: "merchant", x: 840, y: 246,
+    desc: "Finds the Merchant's stock: it scans data/merchant/ when first asked, loads every .tres file, sorts them by sort_order, and keeps the list. Drop a new item file in that folder and it appears in the shop.",
+    idea: "DirAccess lists the files in a folder and load() turns each .tres into an object. This is data-driven design: the content lives in files, not in code." },
+
+  { id: "mitem", name: "MerchantItem", sub: "Resource", path: "scripts/merchant/merchant_item.gd", kind: "script", group: "merchant", x: 840, y: 405,
+    desc: "The base for everything the Merchant can sell: name, description, currency, price, how the price grows, purchase limit, whether it's available, and where it sorts. Subclasses override can_apply() and apply() to say what buying does.",
+    idea: "A Resource base class with one subclass per behaviour. Items are data files you make in the editor, so adding another priced item of an existing type needs no code." },
+
+  { id: "diteam", name: "DieItem", sub: "extends MerchantItem", path: "scripts/merchant/die_item.gd", kind: "script", group: "merchant", x: 1100, y: 330,
+    desc: "Selling a die: apply() adds a copy of its DieDef (or a standard die) to the player's library." },
+  { id: "handslot", name: "HandSlotItem", sub: "extends MerchantItem", path: "scripts/merchant/hand_slot_item.gd", kind: "script", group: "merchant", x: 1100, y: 396,
+    desc: "Selling a bigger hand: apply() raises hand size by one and fills the new slot if there's a spare die." },
+  { id: "matitem", name: "MaterialItem", sub: "extends MerchantItem · no data yet", path: "scripts/merchant/material_item.gd", kind: "script", group: "merchant", x: 1100, y: 462, dormant: true,
+    desc: "Selling a dice-building material. The script exists, but no data file uses it yet; the grinder and fragments are placeholders for it." },
+  { id: "moditem", name: "ModifierItem", sub: "extends MerchantItem", path: "scripts/merchant/modifier_item.gd", kind: "script", group: "merchant", x: 1100, y: 528,
+    desc: "Selling a modifier: apply() adds its id (such as critical_hit) to the run's modifiers, once." },
+
+  { id: "unbuilt", name: "4 unbuilt items", sub: "MerchantItem data", path: "data/merchant/ (special_dice, dice_fragments, dice_grinder, face_swap).tres", kind: "resource", group: "data", x: 1100, y: 604, dormant: true,
+    desc: "Four item files that use the base MerchantItem and are marked unavailable. The shop shows them dimmed as 'not built yet': special dice, dice fragments, dice grinder and face swap.",
+    idea: "A placeholder is just a data file with available turned off. No code stands behind it yet." },
+
+  { id: "shelf", name: "data/merchant/", sub: "the Merchant's shelf", path: "data/merchant/", kind: "folder", group: "data", x: 1324, y: 204, w: 214, h: 396, frame: true,
+    desc: "The folder MerchantCatalog scans. Every .tres file in it that is a MerchantItem becomes something the shop can sell." },
+  { id: "default_die", name: "default_die.tres", sub: "DieItem data", path: "data/merchant/default_die.tres", kind: "resource", group: "data", x: 1340, y: 330,
+    desc: "The Default die for sale: Coin, a price, a purchase limit. A saved DieItem." },
+  { id: "hand_slot", name: "hand_slot.tres", sub: "HandSlotItem data", path: "data/merchant/hand_slot.tres", kind: "resource", group: "data", x: 1340, y: 396,
+    desc: "The extra hand slot for sale: priced in Favour, with a price step per purchase and a maximum. A saved HandSlotItem." },
+  { id: "critical_hit", name: "critical_hit.tres", sub: "ModifierItem data", path: "data/merchant/critical_hit.tres", kind: "resource", group: "data", x: 1340, y: 528,
+    desc: "The Critical Hit modifier for sale: priced in Favour, one purchase. A saved ModifierItem." },
+
+  { id: "bone_d6", name: "bone_d6.tscn", sub: "the die as a scene", path: "scenes/dice/bone_d6.tscn", kind: "scene", group: "dice", x: 840, y: 720,
+    desc: "The die as a reusable scene: a BoneDie physics body with a collision shape, a body mesh, a DiceSideManager holding six DiceSide markers (each with a Sprite3D for its symbol), and a hidden debug label. DiceTray makes a copy for every die it throws.",
+    idea: "instantiate() makes a fresh copy of a scene at runtime. The tray does that once per die per throw." },
+
+  { id: "labelscn", name: "dice_number_label_3d", sub: "scene · debug label", path: "scenes/dice_number_label_3d.tscn", kind: "scene", group: "external", x: 840, y: 810,
+    desc: "A tiny scene: a Label3D that can show the number facing up on a die. Kept hidden; for debugging." },
+  { id: "floormat", name: "floor and walls", sub: "physics materials ×2", path: "assets/floor_physics_material.tres, assets/walls_physics_material.tres", kind: "resource", group: "external", x: 840, y: 650,
+    desc: "Two physics materials (friction and bounce) for the felt floor and the invisible walls. DiceTray loads them when it builds its 3D world.",
+    idea: "These tune how dice slide and bounce. Change a number in the file and the dice feel different." },
+  { id: "physmat", name: "dice physics material", sub: ".tres", path: "assets/models/dice/dice_physics_material.tres", kind: "resource", group: "external", x: 1330, y: 830,
+    desc: "Friction and bounce for the dice themselves." },
+  { id: "d6scn", name: "d6.tscn", sub: "template die · unused", path: "scenes/dice/d6.tscn", kind: "scene", group: "external", x: 1330, y: 740, dormant: true,
+    desc: "The original template die with pips instead of symbols. The game doesn't use it. DiceTray's die_scene setting can be switched to it to compare the two." },
+
+  { id: "bonedie", name: "BoneDie", sub: "extends DiceRigidBody3D", path: "scripts/dice/bone_die.gd", kind: "script", group: "dice", x: 1100, y: 650,
+    desc: "The physical die: a rounded box with a symbol picture on each face. apply_faces() paints the faces from a DieDef, and set_mark() and set_pulse() tint it.",
+    idea: "A RigidBody3D is moved by the physics engine (gravity, bounces). The script only throws it and reads the result." },
+  { id: "dicerb", name: "DiceRigidBody3D", sub: "RigidBody3D · template", path: "components/dice.gd", kind: "script", group: "external", x: 1330, y: 650,
+    desc: "From a third-party dice template. It adds throw(), 'is it still moving?', and a ROLLING then LOCKED state so the tray knows when a die has settled." },
+  { id: "dsm", name: "DiceSideManager", sub: "Node3D · template", path: "components/dice/side_manager.gd", kind: "script", group: "external", x: 1100, y: 740,
+    desc: "Holds a die's six DiceSide markers and answers get_highest_side(): the face currently pointing up." },
+  { id: "dside", name: "DiceSide", sub: "Marker3D · template", path: "components/dice/side.gd", kind: "script", group: "external", x: 1100, y: 810,
+    desc: "An invisible marker on one face of the die. Its number (1 to 6) and the direction it points tell the die which face is on top." },
+  { id: "importers", name: "model importers", sub: "editor-only scripts ×2", path: "assets/rigid_body_collision_importer.gd, assets/models/dice/dice_sides_importer.gd", kind: "script", group: "external", x: 1100, y: 880, dormant: true,
+    desc: "Two template scripts that run only when the editor imports a 3D dice model: one adds collision, the other adds the side markers. They are not part of the running game.",
+    idea: "EditorScenePostImport scripts hook into the import step. They run in the editor, never in the game." },
+  { id: "vecutils", name: "VectorUtils", sub: "RefCounted · helper", path: "addons/vector_helpers.gd", kind: "script", group: "external", x: 840, y: 900, helper: true,
+    desc: "Small random-vector helpers used when throwing dice (a random spin and direction)." }
+];
+
+// [from, to, kind, label, options]. options: primary (drawn strongly),
+// helper (hidden until selected), ghost (drawn only when selected), toY.
+window.EDGES = [
+  ["project", "main_scn", "loads", "run/main_scene", { primary: 1 }],
+  ["main_scn", "main_menu", "attached", "script on the Main node", { primary: 1 }],
+  ["main_menu", "table_scn", "loads", "change_scene_to_file()", { primary: 1 }],
+  ["table_scn", "tc", "attached", "script on the Table node", { primary: 1 }],
+  ["main_menu", "uistyle", "uses", "builds its label and button", { helper: 1 }],
+
+  ["tc", "run_state", "creates", "var run := RunState.new()", { primary: 1 }],
+  ["tc", "away", "creates", "AwayScreen.new()", { primary: 1 }],
+  ["tc", "mscreen", "creates", "MerchantScreen.new()", { primary: 1 }],
+  ["tc", "crit", "creates", "CriticalHitPanel.new()", { primary: 1 }],
+  ["tc", "bet", "creates", "BetPicker.new()", { primary: 1 }],
+  ["tc", "debug", "creates", "DebugPanel.new(), debug builds only", { primary: 1 }],
+  ["tc", "hpbar", "creates", "HPBar.new() ×2", { primary: 1 }],
+  ["tc", "dievis", "creates", "DieVisual.new() ×5 dealer, ×hand size player", { primary: 1 }],
+  ["tc", "tray", "creates", "DiceTray.new()", { primary: 1 }],
+  ["tc", "diedef", "uses", "asks run.hand_def() for each die's faces", {}],
+  ["tc", "mitem", "uses", "_buy_item(item)", {}],
+  ["tc", "sym", "uses", "symbols, colours, names", { helper: 1 }],
+  ["tc", "uistyle", "uses", "builds every label and button", { helper: 1 }],
+
+  ["away", "tc", "signal", "sit, pay debt, restart, merchant", { primary: 1 }],
+  ["mscreen", "tc", "signal", "item, hand toggle, leave", { primary: 1 }],
+  ["crit", "tc", "signal", "bank, use", { primary: 1 }],
+  ["bet", "tc", "signal", "face_chosen", { primary: 1 }],
+  ["debug", "tc", "signal", "critical hit, fake blades", { primary: 1 }],
+  ["tray", "tc", "signal", "die_clicked", { primary: 1 }],
+
+  ["run_state", "diedef", "uses", "library: Array[DieDef]", { primary: 1 }],
+  ["run_state", "retryres", "loads", "preload() the buy-in numbers", { primary: 1 }],
+  ["retryres", "buyin", "instance", "a saved BuyInScale", { primary: 1 }],
+  ["run_state", "mitem", "uses", "buy(item), can_buy(item)", {}],
+  ["diedef", "sym", "uses", "the standard six faces", { helper: 1 }],
+
+  ["away", "overlay", "extends", "extends OverlayScreen", { primary: 1 }],
+  ["mscreen", "overlay", "extends", "extends OverlayScreen", { primary: 1 }],
+  ["mscreen", "catalog", "uses", "MerchantCatalog.items()", { primary: 1 }],
+  ["mscreen", "mitem", "uses", "one button per item", {}],
+  ["mscreen", "run_state", "uses", "refresh(run) reads the wallet", {}],
+  ["away", "uistyle", "uses", "styled labels and buttons", { helper: 1 }],
+  ["mscreen", "uistyle", "uses", "styled labels and buttons", { helper: 1 }],
+  ["crit", "run_state", "uses", "CRIT_ROWS, CRIT_SET_SIZE", {}],
+  ["crit", "sym", "uses", "the Blade picture", { helper: 1 }],
+  ["crit", "uistyle", "uses", "styled labels and buttons", { helper: 1 }],
+  ["bet", "sym", "uses", "names, colours, pictures", { helper: 1 }],
+  ["bet", "uistyle", "uses", "styled labels and buttons", { helper: 1 }],
+  ["debug", "uistyle", "uses", "styled labels", { helper: 1 }],
+  ["dievis", "sym", "uses", "symbol colours", { helper: 1 }],
+
+  ["tray", "bonedie", "uses", "apply_faces(), set_mark(), set_pulse()", { primary: 1 }],
+  ["tray", "diedef", "uses", "roll(defs, keys) reads each die's faces", { primary: 1 }],
+  ["tray", "bone_d6", "loads", "preload() · one copy per die", { primary: 1 }],
+  ["tray", "floormat", "loads", "load() the floor and wall materials", { primary: 1 }],
+  ["tray", "dicerb", "uses", "typed as DiceRigidBody3D", {}],
+  ["tray", "vecutils", "uses", "random spin and direction", { helper: 1 }],
+  ["bonedie", "dicerb", "extends", "extends DiceRigidBody3D", { primary: 1 }],
+  ["bonedie", "sym", "uses", "textures for the faces", { helper: 1 }],
+  ["bone_d6", "bonedie", "attached", "script on the root node", { primary: 1 }],
+  ["bone_d6", "dsm", "attached", "script on DiceSideManager", { primary: 1 }],
+  ["bone_d6", "dside", "attached", "script on each of 6 sides", { primary: 1 }],
+  ["bone_d6", "labelscn", "instance", "debug label inside the die", {}],
+  ["bone_d6", "physmat", "uses", "physics material", {}],
+  ["d6scn", "dicerb", "attached", "script on the root node", { primary: 1 }],
+  ["d6scn", "labelscn", "instance", "debug label", {}],
+  ["d6scn", "physmat", "uses", "physics material", {}],
+  ["dicerb", "dsm", "uses", "asks which side is up", { primary: 1 }],
+  ["dsm", "dside", "uses", "holds the six sides", { primary: 1 }],
+  ["importers", "dsm", "uses", "adds it while importing", {}],
+  ["importers", "dside", "uses", "adds the side markers", {}],
+
+  ["diteam", "mitem", "extends", "extends MerchantItem", { primary: 1 }],
+  ["handslot", "mitem", "extends", "extends MerchantItem", { primary: 1 }],
+  ["matitem", "mitem", "extends", "extends MerchantItem", { primary: 1 }],
+  ["moditem", "mitem", "extends", "extends MerchantItem", { primary: 1 }],
+  ["mitem", "run_state", "uses", "apply(run) changes the run", {}],
+  ["diteam", "diedef", "uses", "adds a copy of its die", {}],
+  ["catalog", "mitem", "uses", "typed list of items", {}],
+  ["catalog", "shelf", "loads", "scans the folder at runtime", { primary: 1, toY: 226 }],
+  ["default_die", "diteam", "instance", "a saved DieItem", { primary: 1 }],
+  ["hand_slot", "handslot", "instance", "a saved HandSlotItem", { primary: 1 }],
+  ["critical_hit", "moditem", "instance", "a saved ModifierItem", { primary: 1 }],
+  ["unbuilt", "mitem", "instance", "saved base MerchantItems", { primary: 1 }],
+  ["catalog", "unbuilt", "loads", "also found by the folder scan", { ghost: 1 }]
+];
+
+// Folder frame contents and their order, for the inspector.
+window.FRAME_CHILDREN = { shelf: ["default_die", "hand_slot", "critical_hit", "unbuilt"] };
+
+// The inheritance family tree. Engine classes (grey) come from Godot; project
+// classes carry the id of their map box.
+window.ENGINE = {
+  Object: "The root of everything in Godot. Every other class is an Object underneath.",
+  Node: "The thing that goes in a scene tree. Nodes can have children, get _ready() and _process() calls, and send signals.",
+  CanvasItem: "Anything that can be drawn in 2D. It adds the drawing functions (_draw, queue_redraw) and visibility.",
+  Control: "The base for interface elements: buttons, labels, panels. It adds size, anchors, and mouse handling.",
+  Container: "A Control that arranges its children for you (stacked, side by side, in a grid).",
+  PanelContainer: "A Container that draws a background panel behind its children.",
+  SubViewportContainer: "A Container that shows a SubViewport: a second, separately rendered screen. We use it to show the 3D tray inside the 2D layout.",
+  Node3D: "The base for anything with a position in 3D space.",
+  Marker3D: "An invisible point in 3D space, used to mark a spot.",
+  CollisionObject3D: "A 3D object that can touch other things (it has collision shapes).",
+  PhysicsBody3D: "A 3D object handled by the physics engine.",
+  RigidBody3D: "A 3D physics body moved by the engine: gravity, bouncing, rolling. You throw it; it does the rest.",
+  RefCounted: "A plain object with no place in the scene tree. It is freed automatically when nothing refers to it.",
+  Resource: "A data object that can be saved to a file (.tres) and shared. Item definitions and settings are Resources.",
+  EditorScenePostImport: "A script that runs inside the editor while a 3D model is imported. Not used by the running game."
+};
+
+// Tree shape: [name, children]. A name starting with "@" is a project class
+// (the rest is a map box id).
+window.TREE = ["Object", [
+  ["Node", [
+    ["CanvasItem", [
+      ["Control", [
+        ["@main_menu", []],
+        ["@tc", []],
+        ["@hpbar", []],
+        ["@dievis", []],
+        ["@overlay", [["@away", []], ["@mscreen", []]]],
+        ["Container", [
+          ["PanelContainer", [["@bet", []], ["@crit", []], ["@debug", []]]],
+          ["SubViewportContainer", [["@tray", []]]]
+        ]]
+      ]]
+    ]],
+    ["Node3D", [
+      ["@dsm", []],
+      ["Marker3D", [["@dside", []]]],
+      ["CollisionObject3D", [["PhysicsBody3D", [["RigidBody3D", [["@dicerb", [["@bonedie", []]]]]]]]]]
+    ]]
+  ]],
+  ["RefCounted", [
+    ["@run_state", []],
+    ["@catalog", []],
+    ["@sym", []],
+    ["@uistyle", []],
+    ["@vecutils", []],
+    ["EditorScenePostImport", [["@importers", []]]],
+    ["Resource", [
+      ["@diedef", []],
+      ["@buyin", []],
+      ["@mitem", [["@diteam", []], ["@handslot", []], ["@matitem", []], ["@moditem", []]]]
+    ]]
+  ]]
+]];
+
+// What exists in the running game's node tree, and where each part is made.
+// [label, class, note, mapId, children]
+window.RUNTIME = ["Table", "Control", "table_controller.gd is attached (from Table.tscn)", "tc", [
+  ["background", "ColorRect", "black, built in _build_ui()", null, []],
+  ["margin", "MarginContainer", "32 px side margins", null, [
+    ["root", "VBoxContainer", "stacks the table top to bottom", null, [
+      ["dealer header", "HBoxContainer", "name, skulls, health bar", null, [
+        ["dealer name", "Label", "", null, []],
+        ["House skulls", "Label", "", null, []],
+        ["dealer health", "HPBar", "", "hpbar", []]
+      ]],
+      ["dealer dice row", "HBoxContainer", "", null, [
+        ["dealer dice", "DieVisual ×5", "show the dealer's banked result", "dievis", []]
+      ]],
+      ["battlefield", "Control", "the middle strip; the 3D tray and the clash both use it", null, [
+        ["tray", "DiceTray", "SubViewportContainer: a window onto a 3D world", "tray", [
+          ["SubViewport", "SubViewport", "its own 3D world, rendered separately", null, [
+            ["world", "Node3D", "", null, [
+              ["environment and light", "WorldEnvironment, DirectionalLight3D", "", null, []],
+              ["camera", "Camera3D", "orthographic, looking straight down", null, []],
+              ["felt and rail", "MeshInstance3D ×2", "the floor and the darker strip where kept dice sit", null, []],
+              ["floor and walls", "StaticBody3D ×2", "collision shapes: the floor, four walls and a lid", null, []],
+              ["thrown dice", "BoneDie ×hand size", "a copy of bone_d6.tscn per die", "bonedie", [
+                ["collision and body", "CollisionShape3D, MeshInstance3D", "", null, []],
+                ["sides", "DiceSideManager", "", "dsm", [
+                  ["Side_1 to Side_6", "DiceSide ×6", "each has a Sprite3D showing its symbol", "dside", []]
+                ]],
+                ["number label", "Label3D", "hidden debug label", null, []]
+              ]]
+            ]]
+          ]]
+        ]]
+      ]],
+      ["message", "Label", "the line of text above your buttons", null, []],
+      ["player header", "HBoxContainer", "name, skulls, Coin, Favour, health bar", null, [
+        ["player health", "HPBar", "", "hpbar", []]
+      ]],
+      ["button row", "HBoxContainer", "", null, [
+        ["ROLL, BET, STICK, EXIT", "Button ×4", "made by UIStyle.button()", "uistyle", []]
+      ]]
+    ]]
+  ]],
+  ["player holder", "Control (hidden)", "parks the player's DieVisuals until the clash", null, [
+    ["player dice", "DieVisual ×hand size", "swapped in for the 3D dice during the clash", "dievis", []]
+  ]],
+  ["Critical Hit layer", "MarginContainer", "floats the panel at the left edge", null, [
+    ["critical hit panel", "CriticalHitPanel", "only shown if you own the modifier", "crit", []]
+  ]],
+  ["bet picker", "BetPicker", "hidden until you press BET", "bet", []],
+  ["debug layer", "MarginContainer", "debug builds only", null, [
+    ["debug panel", "DebugPanel", "", "debug", []]
+  ]],
+  ["away screen", "AwayScreen", "hidden; shown after you leave a table", "away", [
+    ["backdrop and column", "ColorRect, CenterContainer, VBoxContainer", "from OverlayScreen._build_column()", "overlay", []]
+  ]],
+  ["merchant screen", "MerchantScreen", "hidden until you open the shop", "mscreen", []]
+]];
+
+// Objects that are alive while the game runs but are not nodes in the tree.
+window.MEMORY = [
+  { label: "RunState", id: "run_state", note: "held by the controller's `run` variable. Holds the player's DieDefs, hand, wallet and purchases." },
+  { label: "BuyInScale", id: "buyin", note: "loaded once from retry_buy_in.tres when RunState is first used." },
+  { label: "MerchantItem ×7", id: "mitem", note: "loaded from data/merchant/ by MerchantCatalog and kept in a static list." },
+  { label: "DieDef ×5 and more", id: "diedef", note: "one per owned die, plus a standard die for each table you beat." }
+];
+
+window.GLOSSARY = [
+  ["Node", "The basic building block. A button, a label, a 3D die: each is a node. Nodes sit in a tree and can have children."],
+  ["Scene", "A saved tree of nodes (.tscn). You can load a scene, copy it, or put one inside another."],
+  ["Script", "A .gd file attached to a node. It gives that node behaviour. `extends Control` says what kind of node it belongs on."],
+  ["class_name", "A line at the top of a script that gives it a global name, so any other script can write AwayScreen.new() or type a variable as RunState."],
+  ["Resource", "A data object you can save as a file (.tres) and edit in the Inspector. Item definitions and settings are Resources."],
+  ["Signal", "A message an object sends out (`sit_pressed.emit()`). Anything can listen with `.connect()`. It keeps widgets independent of the game's rules."]
+];
+
+</script>
+<script>
+(function(){
+var NS="http://www.w3.org/2000/svg";
+var byId={}; NODES.forEach(function(n){ n.w=n.w||200; n.h=n.h||(n.hero?130:54); byId[n.id]=n; });
+var KINDS={
+  creates:{label:"creates (X.new())",dash:"",c:"--e-creates"},
+  uses:{label:"uses / calls",dash:"",c:"--e-uses"},
+  extends:{label:"inherits from",dash:"",c:"--e-extends",w:2.4},
+  attached:{label:"script is attached",dash:"6 4",c:"--e-attached"},
+  instance:{label:"data is an instance of",dash:"2 4",c:"--e-instance",w:2.2},
+  loads:{label:"loads a file or scene",dash:"8 4",c:"--e-loads"},
+  signal:{label:"signal: announces to",dash:"1 5",c:"--e-signal",w:2.4}
+};
+var state={sel:null,hidden:{},helpers:false,view:"map"};
+function el(tag,attrs,parent,text){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function h(tag,attrs,parent,text){var e=document.createElement(tag);for(var k in attrs){if(k==="class")e.className=attrs[k];else e.setAttribute(k,attrs[k]);}if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function css(v){return "var("+v+")";}
+
+// ---- legend and controls
+var gl=document.getElementById("groupLegend");
+Object.keys(GROUPS).forEach(function(g){var s=h("span",{},gl);var d=h("span",{"class":"gdot"},s);d.style.setProperty("--c",css(GROUPS[g].css));s.appendChild(document.createTextNode(GROUPS[g].label));});
+var ec=document.getElementById("edgeControls");
+Object.keys(KINDS).forEach(function(k){
+  var lab=h("label",{"class":"chip"},ec);
+  var cb=h("input",{type:"checkbox"},lab);cb.checked=true;
+  cb.addEventListener("change",function(){state.hidden[k]=!cb.checked;drawEdges();applySel();});
+  var sw=h("span",{"class":"sw"+(KINDS[k].dash==="2 4"||KINDS[k].dash==="1 5"?" dotted":KINDS[k].dash?" dashed":"")},lab);sw.style.setProperty("--c",css(KINDS[k].c));
+  lab.appendChild(document.createTextNode(KINDS[k].label));
+});
+var hl=h("label",{"class":"chip"},ec);var hcb=h("input",{type:"checkbox"},hl);
+hcb.addEventListener("change",function(){state.helpers=hcb.checked;drawEdges();applySel();});
+hl.appendChild(document.createTextNode("show links to shared helpers"));
+
+// ---- map
+var svg=document.getElementById("mapSvg");
+var W=1560,H=960;
+svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("width",W);svg.setAttribute("height",H);
+var defs=el("defs",{},svg);
+Object.keys(KINDS).forEach(function(k){
+  var m=el("marker",{id:"ar-"+k,viewBox:"0 0 10 10",refX:"9",refY:"5",markerWidth:"6",markerHeight:"6",orient:"auto-start-reverse"},defs);
+  el("path",{d:"M0,0 L10,5 L0,10 z",fill:css(KINDS[k].c)},m);
+});
+var gFrames=el("g",{},svg),gEdges=el("g",{},svg),gNodes=el("g",{},svg);
+// column captions
+[[20,"Start-up"],[268,"Conductor"],[560,"Widgets and state"],[840,"Shared data and helpers"],[1100,"Dice bodies, item types"],[1324,"Data on disk"]].forEach(function(c){el("text",{x:c[0],y:14,"font-size":11,fill:css("--muted")},svg,c[1]);});
+var nodeEls={};
+NODES.forEach(function(n){
+  if(n.frame){
+    var g=el("g",{"class":"frame"},gFrames);
+    el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:10},g);
+    el("text",{x:n.x+10,y:n.y+16},g,n.name);
+    return;
+  }
+  var g=el("g",{"class":"node"+(n.dormant?" dormant":""),tabindex:0,role:"button","aria-label":n.name+", "+n.sub},gNodes);
+  el("rect",{x:n.x,y:n.y,width:n.w,height:n.h,rx:8,fill:css(GROUPS[n.group].css)},g);
+  el("text",{"class":"t1",x:n.x+10,y:n.y+22},g,n.name);
+  el("text",{"class":"t2",x:n.x+10,y:n.y+39},g,n.sub);
+  if(n.hero){
+    var ty=n.y+62;
+    ["builds all the UI","runs each hand","talks to everything"].forEach(function(t,i){el("text",{"class":"t2",x:n.x+10,y:ty+i*16},g,"· "+t);});
+  }
+  g.addEventListener("click",function(){select(n.id);});
+  g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();select(n.id);}});
+  nodeEls[n.id]=g;
+});
+function rectEdge(n,tx,ty){
+  var cx=n.x+n.w/2,cy=n.y+n.h/2,dx=tx-cx,dy=ty-cy;
+  if(dx===0&&dy===0)return [cx,cy];
+  var sx=dx!==0?(n.w/2)/Math.abs(dx):1e9,sy=dy!==0?(n.h/2)/Math.abs(dy):1e9,s=Math.min(sx,sy);
+  return [cx+dx*s,cy+dy*s];
+}
+var edgeEls=[];
+function drawEdges(){
+  while(gEdges.firstChild)gEdges.removeChild(gEdges.firstChild);
+  edgeEls=[];
+  EDGES.forEach(function(e,i){
+    var f=byId[e[0]],t=byId[e[1]],k=e[2],o=e[4]||{};
+    if(!f||!t||state.hidden[k])return;
+    var involved=state.sel&&(e[0]===state.sel||e[1]===state.sel);
+    if(o.ghost&&!involved)return;
+    if(o.helper&&!state.helpers&&!involved)return;
+    var tcx=t.x+t.w/2,tcy=o.toY!=null?o.toY:t.y+t.h/2,fcx=f.x+f.w/2,fcy=f.y+f.h/2;
+    var a=rectEdge(f,tcx,tcy),b=rectEdge(t,fcx,fcy);
+    if(o.toY!=null){b=[t.x+t.w/2<fcx?t.x+t.w:t.x,o.toY];}
+    // gentle curve; offset by index so parallel edges do not overlap exactly
+    var mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.sqrt(dx*dx+dy*dy)||1;
+    var bend=(i%2?1:-1)*Math.min(26,len*0.08);
+    var cx=mx-dy/len*bend,cy=my+dx/len*bend;
+    var p=el("path",{d:"M"+a[0]+","+a[1]+" Q"+cx+","+cy+" "+b[0]+","+b[1],"class":"edge",stroke:css(KINDS[k].c),"stroke-dasharray":KINDS[k].dash,"stroke-width":KINDS[k].w||1.6,"marker-end":"url(#ar-"+k+")"},gEdges);
+    el("title",{},p,f.name+" → "+t.name+": "+e[3]);
+    edgeEls.push({p:p,from:e[0],to:e[1]});
+  });
+}
+function applySel(){
+  var s=state.sel;
+  Object.keys(nodeEls).forEach(function(id){
+    var rel=!s||id===s||EDGES.some(function(e){return (e[0]===s&&e[1]===id)||(e[1]===s&&e[0]===id);});
+    nodeEls[id].classList.toggle("sel",id===s);
+    nodeEls[id].classList.toggle("dim",!rel);
+  });
+  edgeEls.forEach(function(x){
+    var hot=s&&(x.from===s||x.to===s);
+    x.p.classList.toggle("hot",!!hot);
+    x.p.classList.toggle("dim",!!s&&!hot);
+  });
+}
+
+// ---- inspector
+var panel=document.getElementById("panel");
+function goto(id){select(id,true);}
+function linkBtn(parent,id,text){var b=h("button",{"class":"link"},parent,text||(byId[id]?byId[id].name:id));b.addEventListener("click",function(){goto(id);});return b;}
+function list(title,items,parent){
+  if(!items.length)return;
+  h("h3",{},parent,title);var ul=h("ul",{},parent);
+  items.forEach(function(fn){var li=h("li",{},ul);fn(li);});
+}
+function showNode(id){
+  var n=byId[id];panel.textContent="";
+  var rl=h("button",{"class":"link",style:"float:right;font-size:12.5px"},panel,"Reset view");rl.addEventListener("click",clearSel);
+  h("h2",{},panel,n.name);
+  var sub=h("div",{"class":"sub"},panel);
+  h("span",{"class":"kind"},sub,n.kind);h("span",{"class":"kind"},sub,GROUPS[n.group].label);
+  if(n.dormant)h("span",{"class":"kind"},sub,"not used by the game yet");
+  sub.appendChild(document.createTextNode(" "+n.sub));
+  var pw=h("div",{},panel);h("span",{"class":"path"},pw,n.path);
+  h("p",{},panel,n.desc);
+  if(n.idea){var d=h("div",{"class":"idea"},panel);h("b",{},d,"Godot idea. ");d.appendChild(document.createTextNode(n.idea));}
+  if(n.look)list("Good places to look in the file",n.look.map(function(t){return function(li){h("code",{},li,t);};}),panel);
+  if(n.signals)list("Signals it announces",n.signals.map(function(t){return function(li){h("code",{},li,t);};}),panel);
+  if(FRAME_CHILDREN[id])list("Inside this folder",FRAME_CHILDREN[id].map(function(c){return function(li){linkBtn(li,c);};}),panel);
+  var out=EDGES.filter(function(e){return e[0]===id&&e[2]!=="signal";});
+  var inn=EDGES.filter(function(e){return e[1]===id&&e[2]!=="signal";});
+  var sigOut=EDGES.filter(function(e){return e[0]===id&&e[2]==="signal";});
+  var sigIn=EDGES.filter(function(e){return e[1]===id&&e[2]==="signal";});
+  function row(kindWord,other,e){return function(li){
+    var s=h("span",{"class":"kind"},li,KINDS[e[2]].label.split(" (")[0]);s.style.color=css(KINDS[e[2]].c);
+    linkBtn(li,other);h("div",{"class":"how"},li,e[3]);};}
+  list("This file relies on",out.map(function(e){return row("",e[1],e);}),panel);
+  list("Relied on by",inn.map(function(e){return row("",e[0],e);}),panel);
+  list("Sends signals to",sigOut.map(function(e){return row("",e[1],e);}),panel);
+  list("Listens for signals from",sigIn.map(function(e){return row("",e[0],e);}),panel);
+  var anc=ancestry(id);
+  if(anc){h("h3",{},panel,"Family line");var p=h("div",{"class":"how"},panel);anc.forEach(function(a,i){if(i)p.appendChild(document.createTextNode("  →  "));p.appendChild(document.createTextNode(a));});}
+}
+function showEngine(name){
+  panel.textContent="";h("h2",{},panel,name);
+  h("div",{"class":"sub"},panel,"built into Godot");
+  h("p",{},panel,ENGINE[name]||"");
+  var kids=[];(function walk(t){t[1].forEach(function(c){if(t[0]===name)kids.push(c[0]);walk(c);});})(TREE);
+  list("Classes directly below it",kids.map(function(k){return function(li){
+    if(k[0]==="@")linkBtn(li,k.slice(1));else{var b=h("button",{"class":"link"},li,k);b.addEventListener("click",function(){state.engineSel=k;showEngine(k);});}
+  };}),panel);
+}
+function ancestry(id){
+  var path=null;
+  (function walk(t,trail){
+    var nm=t[0];var tr=trail.concat([nm[0]==="@"?byId[nm.slice(1)].name:nm]);
+    if(nm==="@"+id){path=tr;return;}
+    t[1].forEach(function(c){if(!path)walk(c,tr);});
+  })(TREE,[]);
+  return path;
+}
+function intro(){
+  panel.textContent="";h("h2",{},panel,"Click a box");
+  h("p",{},panel,"The inspector shows what a file does, which Godot idea it demonstrates, and everything it connects to. Every name in these lists is a link.");
+  h("h3",{},panel,"A quick tour of one button press");
+  var ol=h("ol",{"class":"how",style:"padding-left:18px;margin:0"},panel);
+  ["project.godot starts Main.tscn.","main_menu.gd builds the title screen. Its button loads Table.tscn.","table_controller.gd wakes up, creates a RunState and all the widgets, and sits you down.","You press ROLL: DiceTray copies bone_d6.tscn once per die, throws them, and reads the face up on each.","You press BET: BetPicker asks which face; its signal reaches the controller, which rerolls and then resolves the hand.","The result is saved into RunState; AwayScreen and MerchantScreen read it back."].forEach(function(t){h("li",{},ol,t);});
+}
+function select(id,fromLink){
+  state.sel=id;
+  if(byId[id]){showNode(id);}
+  drawEdges();applySel();
+  if(state.view==="map"&&nodeEls[id]){/* keep position */}
+  markTree();
+  if(fromLink&&state.view==="run"){}
+}
+
+// ---- tree
+var tsvg=document.getElementById("treeSvg"),treeEls={};
+(function(){
+  var colW=210,rowH=36,bw=180,bh=26,leaf=0,items=[],maxD=0;
+  function lay(t,d){
+    maxD=Math.max(maxD,d);
+    var y;
+    if(!t[1].length){y=leaf*rowH;leaf++;}
+    else{var ys=t[1].map(function(c){return lay(c,d+1);});y=(ys[0]+ys[ys.length-1])/2;}
+    items.push({t:t,d:d,y:y,kids:t[1]});return y;
+  }
+  lay(TREE,0);
+  var W=(maxD+1)*colW+20,Ht=leaf*rowH+20;
+  tsvg.setAttribute("viewBox","0 0 "+W+" "+Ht);tsvg.setAttribute("width",W);tsvg.setAttribute("height",Ht);
+  var gl2=el("g",{},tsvg),gn=el("g",{},tsvg);
+  var pos=new Map();
+  items.forEach(function(it){pos.set(it.t,{x:10+it.d*colW,y:10+it.y});});
+  items.forEach(function(it){
+    var p=pos.get(it.t);
+    it.kids.forEach(function(c){var q=pos.get(c);
+      el("path",{d:"M"+(p.x+bw)+","+(p.y+bh/2)+" C"+(p.x+bw+16)+","+(p.y+bh/2)+" "+(q.x-16)+","+(q.y+bh/2)+" "+q.x+","+(q.y+bh/2),fill:"none",stroke:css("--e-extends"),"stroke-width":1.6,opacity:.7},gl2);});
+  });
+  items.forEach(function(it){
+    var nm=it.t[0],p=pos.get(it.t),proj=nm[0]==="@",id=proj?nm.slice(1):null,n=proj?byId[id]:null;
+    var g=el("g",{"class":"node"+(n&&n.dormant?" dormant":""),tabindex:0,role:"button","aria-label":(n?n.name:nm)},gn);
+    el("rect",{x:p.x,y:p.y,width:bw,height:bh,rx:6,fill:proj?css(GROUPS[n.group].css):css("--bg")},g);
+    el("text",{"class":"t1",x:p.x+8,y:p.y+17,"font-size":12.5,style:proj?"":"font-weight:500;fill:var(--muted)"},g,proj?n.name:nm);
+    var act=function(){if(proj){select(id);}else{state.sel=null;state.engineSel=nm;showEngine(nm);markTree();}};
+    g.addEventListener("click",act);g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();act();}});
+    treeEls[proj?id:nm]=g;
+  });
+})();
+function markTree(){Object.keys(treeEls).forEach(function(k){treeEls[k].classList.toggle("sel",k===state.sel||k===state.engineSel&&!state.sel);});}
+
+// ---- runtime
+(function(){
+  var root=document.getElementById("runTree");
+  function build(item,parent,top){
+    var ul=parent;var li=h("li",{},ul);
+    var row=h("span",{"class":"row"+(item[3]?" proj":"")},li);
+    if(item[3]){row.style.setProperty("--c",css(GROUPS[byId[item[3]].group].css));row.tabIndex=0;row.setAttribute("role","button");
+      var act=function(){switchView("map");select(item[3]);};
+      row.addEventListener("click",function(){select(item[3]);});
+      row.addEventListener("keydown",function(e){if(e.key==="Enter"){select(item[3]);}});}
+    h("span",{"class":"nm"},row,item[0]);h("span",{"class":"cls"},row,item[1]);if(item[2])h("span",{"class":"nt"},row,item[2]);
+    if(item[4].length){var sub=h("ul",{"class":"rt"},li);item[4].forEach(function(c){build(c,sub);});}
+  }
+  var ul=h("ul",{"class":"rt root"},root);build(RUNTIME,ul,true);
+  var m=document.getElementById("memList");
+  MEMORY.forEach(function(x){var b=h("button",{},m);h("b",{},b,x.label);h("span",{},b,x.note);b.addEventListener("click",function(){select(x.id);});});
+  var g=document.getElementById("gloss");
+  GLOSSARY.forEach(function(x){var d=h("div",{},g);h("b",{},d,x[0]);d.appendChild(document.createTextNode(x[1]));});
+  document.querySelectorAll("[data-goto]").forEach(function(b){b.addEventListener("click",function(){select(b.getAttribute("data-goto"));});});
+})();
+
+// ---- reset
+function clearSel(){state.sel=null;state.engineSel=null;intro();drawEdges();applySel();markTree();}
+var rb=h("button",{"class":"reset",type:"button"},ec,"Reset view (Esc)");rb.addEventListener("click",clearSel);
+svg.addEventListener("click",function(e){if(e.target===svg)clearSel();});
+tsvg.addEventListener("click",function(e){if(e.target===tsvg)clearSel();});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")clearSel();});
+// ---- tabs
+function switchView(v){
+  state.view=v;
+  ["map","tree","run"].forEach(function(k){
+    document.getElementById("view-"+k).hidden=k!==v;
+    document.getElementById("tab-"+k).setAttribute("aria-selected",k===v?"true":"false");
+  });
+}
+document.querySelectorAll(".tab").forEach(function(t){t.addEventListener("click",function(){switchView(t.getAttribute("data-view"));});});
+drawEdges();intro();
+})();
+
+</script>
+</body>
+</html>
