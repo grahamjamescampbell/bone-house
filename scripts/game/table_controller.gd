@@ -229,7 +229,7 @@ func _build_ui() -> void:
 	house_title = UIStyle.label("THE HOUSE", 22, HOUSE_COLOR, false)
 	house_header.add_child(house_title)
 	house_header.add_child(UIStyle.spacer())
-	house_health_bar = _make_health_bar(house_header, HOUSE_COLOR)
+	house_health_bar = _make_health_bar(house_header)
 
 	var house_row := _make_dice_row(root)
 	_fill_row(house_row, house_dice, TableRules.HOUSE_DICE_COUNT, HOUSE_COLOR)
@@ -274,7 +274,7 @@ func _build_ui() -> void:
 	favor_label = UIStyle.label("", 16, Face.color_of(Face.Kind.FAVOR), false)
 	player_header.add_child(favor_label)
 	player_header.add_child(UIStyle.spacer())
-	player_health_bar = _make_health_bar(player_header, PLAYER_COLOR)
+	player_health_bar = _make_health_bar(player_header)
 
 	root.add_child(HSeparator.new())
 
@@ -352,9 +352,8 @@ func _make_header(parent: Control) -> HBoxContainer:
 	parent.add_child(header)
 	return header
 
-func _make_health_bar(header: Control, color: Color) -> HealthBar:
+func _make_health_bar(header: Control) -> HealthBar:
 	var bar := HealthBar.new()
-	bar.bar_color = color
 	header.add_child(bar)
 	return bar
 
@@ -804,10 +803,10 @@ func _send_attack_to_field(die_icon: DieIcon, i: int, n: int, player_side: bool,
 ## dice row on the main playing field (same ROW_GAP between each other), and
 ## sitting that same ROW_GAP distance off the bar itself: above it for the
 ## player, below it for the House.
-func _send_defence_to_bar(die_icon: DieIcon, i: int, n: int, hp_bar: HealthBar, above: bool, homes: Dictionary) -> void:
+func _send_defence_to_bar(die_icon: DieIcon, i: int, n: int, health_bar: HealthBar, above: bool, homes: Dictionary) -> void:
 	_take_die(die_icon, homes)
-	var bar_pos := hp_bar.global_position
-	var bar_size := hp_bar.size
+	var bar_pos := health_bar.global_position
+	var bar_size := health_bar.size
 	var total_w := float(n) * die_icon.size.x + float(maxi(n - 1, 0)) * ROW_GAP
 	var x := bar_pos.x + bar_size.x * 0.5 - total_w * 0.5 + float(i) * (die_icon.size.x + ROW_GAP)
 	var y := (bar_pos.y - ROW_GAP - die_icon.size.y) if above else (bar_pos.y + bar_size.y + ROW_GAP)
@@ -828,10 +827,10 @@ func _fade_out(nodes: Array, time: float) -> void:
 ## Resolves attackers one at a time, in order, with a beat between each: a
 ## waiting defender meets this attack and both cancel; with no defender left
 ## the attack lands on the health bar instead.
-func _resolve_attack_phase(attackers: Array, defenders: Array, hp_bar: HealthBar, hits_house: bool, homes: Dictionary) -> void:
+func _resolve_attack_phase(attackers: Array, defenders: Array, health_bar: HealthBar, hits_house: bool, homes: Dictionary) -> void:
 	for attacker in attackers:
 		if defenders.is_empty():
-			await _strike_through(attacker, hp_bar, hits_house, homes)
+			await _strike_through(attacker, health_bar, hits_house, homes)
 		else:
 			await _strike_blocked(attacker, defenders.pop_front(), homes)
 		if hits_house and rules.house_health <= 0:
@@ -850,16 +849,12 @@ func _strike_blocked(attacker: DieIcon, defender: DieIcon, homes: Dictionary) ->
 	_return_home(attacker, homes)
 	_return_home(defender, homes)
 
-func _strike_through(attacker: DieIcon, hp_bar: HealthBar, hits_house: bool, homes: Dictionary) -> void:
-	var target := hp_bar.global_position + (hp_bar.size - attacker.size) * 0.5
+func _strike_through(attacker: DieIcon, health_bar: HealthBar, hits_house: bool, homes: Dictionary) -> void:
+	var target := health_bar.global_position + (health_bar.size - attacker.size) * 0.5
 	await _move_to(attacker, target, STRIKE_TIME, Tween.EASE_IN).finished
 
 	rules.land_blade(hits_house)
 	_refresh_all()
-
-	var flash := create_tween()
-	flash.tween_property(hp_bar, "modulate", Color(1.6, 1.3, 1.3), FLASH_TIME)
-	flash.tween_property(hp_bar, "modulate", Color.WHITE, 0.12)
 
 	await _fade_out([attacker], FADE_TIME)
 	_return_home(attacker, homes)
