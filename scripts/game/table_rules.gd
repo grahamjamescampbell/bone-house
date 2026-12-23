@@ -28,7 +28,6 @@ var player_max_health := 1
 var house_health := 0
 var house_max_health := 1
 var player_skulls := 0
-var house_skulls := 0
 ## Rows of the Critical Hit panel that are full this table session (0 to RunState.CRITICAL_HIT_ROWS).
 var critical_hit_rows := 0
 
@@ -45,7 +44,6 @@ func begin_table(player_max: int, house_max: int) -> void:
 ## Starts a round: nobody has any skulls yet.
 func begin_round() -> void:
 	player_skulls = 0
-	house_skulls = 0
 
 ## Keeps both health totals between zero and their maximum.
 func clamp_health() -> void:

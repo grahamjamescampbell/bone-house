@@ -29,7 +29,8 @@ const BEAT := 0.5
 const STRIKE_TIME := 0.38
 const FADE_TIME := 0.22
 const FLASH_TIME := 0.08
-const SKULL_BEAT := 0.5                # pause between one skull joining the tracker and the next
+const SKULL_HIGHLIGHT_TIME := 0.5       # a skulled die glows red this long before it flies to the skull tray
+const SKULL_BEAT := 0.3                # pause after a skull lands, before the next one
 const BET_RESULT_PAUSE := 1.0          # how long a bet's result stays up before the round resolves
 const RAIL_TIME := 0.35                # how long a die takes to slide onto the tray's rail (DiceTray)
 const FLOW_TIME := MOVE_TIME + 0.1     # a currency die travelling to its counter
@@ -65,8 +66,6 @@ var player_health_bar: HealthBar
 var house_health_bar: HealthBar
 var coin_label: Label
 var favor_label: Label
-var player_skulls_label: SkullCounter
-var house_skulls_label: Label
 var house_title: Label
 var battlefield: Control
 var tray: DiceTray
@@ -76,6 +75,11 @@ var debug_panel: DebugPanel
 ## in the table: the 3D dice in the tray are the player's dice. A DieIcon only
 ## appears during the clash, flying out from where its 3D die was.
 var player_holder: Control
+## The key of the skulled die currently being dealt with (it glows), or -1.
+var skull_focus := -1
+var side_layer: MarginContainer
+## Keys of the skulled dice already slammed into the skull tray this round.
+var skulls_dealt := {}
 
 var roll_btn: Button
 var bet_btn: Button
@@ -224,7 +228,6 @@ func _build_ui() -> void:
 	var house_header := _make_header(root)
 	house_title = UIStyle.label("THE HOUSE", 22, HOUSE_COLOR, false)
 	house_header.add_child(house_title)
-	house_skulls_label = _make_skulls_label(house_header)
 	house_header.add_child(UIStyle.spacer())
 	house_health_bar = _make_health_bar(house_header, HOUSE_COLOR)
 
@@ -266,9 +269,6 @@ func _build_ui() -> void:
 	_fill_row(player_holder, player_dice, run.hand.size(), PLAYER_COLOR)
 
 	var player_header := _make_header(root)
-	player_header.add_child(UIStyle.label("YOU", 22, PLAYER_COLOR, false))
-	player_skulls_label = SkullCounter.new()
-	player_header.add_child(player_skulls_label)
 	coin_label = UIStyle.label("", 16, Face.color_of(Face.Kind.COIN), false)
 	player_header.add_child(coin_label)
 	favor_label = UIStyle.label("", 16, Face.color_of(Face.Kind.FAVOR), false)
@@ -325,27 +325,32 @@ func _on_debug_critical_hit(enabled: bool) -> void:
 ## Floats a panel at the left edge of the table, vertically centred, drawn over
 ## the table without taking space from the dice field or blocking clicks around it.
 func _add_side_panel(panel: Control) -> void:
-	var layer := MarginContainer.new()
-	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_theme_constant_override("margin_left", 12)
-	add_child(layer)
+	side_layer = MarginContainer.new()
+	side_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	side_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	side_layer.add_theme_constant_override("margin_left", 12)
+	add_child(side_layer)
 	var column := VBoxContainer.new()
-	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.alignment = BoxContainer.ALIGNMENT_BEGIN
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(column)
+	side_layer.add_child(column)
 	column.add_child(panel)
+	# Hang the panel from the top of the dice tray, so the bottom-left of the
+	# tray (the skull tray) stays clear of it.
+	battlefield.item_rect_changed.connect(_place_side_panel)
+	_place_side_panel.call_deferred()
+
+func _place_side_panel() -> void:
+	if side_layer == null or battlefield == null:
+		return
+	var top := battlefield.global_position.y - global_position.y + 6.0
+	side_layer.add_theme_constant_override("margin_top", maxi(0, roundi(top)))
 
 func _make_header(parent: Control) -> HBoxContainer:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 24)
 	parent.add_child(header)
 	return header
-
-func _make_skulls_label(header: Control) -> Label:
-	var l := UIStyle.label("", 14, UIStyle.DANGER, false)
-	header.add_child(l)
-	return l
 
 func _make_health_bar(header: Control, color: Color) -> HealthBar:
 	var bar := HealthBar.new()
@@ -389,6 +394,8 @@ func _reset_tally(d: Dictionary) -> void:
 
 func _start_round() -> void:
 	rules.begin_round()
+	skulls_dealt.clear()
+	skull_focus = -1
 	round_rolled = false
 	awaiting_continue = false
 	animating = false
@@ -423,14 +430,22 @@ func _roll_player_dice(dice: Array[DieIcon]) -> void:
 		var face: int = defs[i].face_for(numbers[i])
 		dice[i].roll(face)
 	_refresh_all()
-	# Each skull joins the tracker on its own, with a beat between them.
+	# Each skull is dealt with on its own: it lights up, flies to the skull tray
+	# on the left and slams down, and the next one follows.
 	for i in range(dice.size()):
-		if dice[i].face == Face.Kind.SKULL:
-			var already_bust := rules.player_busted()
-			rules.player_skulls += 1
-			if not already_bust:   # skulls past the bust limit still count, but don't need a show
-				player_skulls_label.add_skull()
-				await get_tree().create_timer(SKULL_BEAT).timeout
+		if dice[i].face != Face.Kind.SKULL:
+			continue
+		var counts := not rules.player_busted()   # skulls past the bust limit still count, but get no pause
+		skull_focus = dice[i].id
+		_refresh_all()
+		await get_tree().create_timer(SKULL_HIGHLIGHT_TIME).timeout
+		await tray.slam_skull(dice[i].id)
+		skull_focus = -1
+		skulls_dealt[dice[i].id] = true
+		rules.player_skulls += 1
+		if counts:
+			await get_tree().create_timer(SKULL_BEAT).timeout
+		_refresh_all()
 	animating = false
 
 func _on_roll_pressed() -> void:
@@ -555,8 +570,8 @@ func _refresh_tray_marks() -> void:
 		var mark := Color(0, 0, 0, 0)
 		if die_icon.is_kept():
 			mark = Color(0.2, 1.0, 0.4)
-		elif die_icon.state == DieIcon.State.SKULLED:
-			mark = Color(1.0, 0.15, 0.15)
+		elif die_icon.state == DieIcon.State.SKULLED and (die_icon.id == skull_focus or skulls_dealt.has(die_icon.id)):
+			mark = Color(1.0, 0.15, 0.15)   # a skull lights up when its turn comes, and stays lit in the skull tray
 		elif die_icon.is_dud():
 			mark = Color(0.25, 0.25, 0.3)
 		tray.set_die_mark(die_icon.id, mark)
@@ -585,7 +600,6 @@ func _stick() -> void:
 
 func _run_house_turn() -> void:
 	var house_round := TableRules.simulate_house_round(house_rng)
-	rules.house_skulls = house_round.skulls
 	_show_house_dice(house_round.tally)
 	await _animate_clash()
 	animating = false
@@ -885,7 +899,7 @@ func _refresh_critical_hit() -> void:
 		debug_panel.set_critical_hit(critical_hit_panel.visible)
 	var candidates := _critical_hit_bank_candidates()
 	for die_icon in player_dice:
-		tray.set_die_pulse(die_icon.id, candidates.has(die_icon))
+		tray.set_die_pulse(die_icon.id, candidates.has(die_icon) or die_icon.id == skull_focus)
 	critical_hit_panel.set_rows(rules.critical_hit_rows)
 	critical_hit_panel.set_bank_enabled(not candidates.is_empty())
 	critical_hit_panel.set_use_enabled(rules.critical_hit_full() and not game_over and not animating)
@@ -933,8 +947,6 @@ func _refresh_all() -> void:
 	house_health_bar.set_ratio(rules.house_ratio())
 	coin_label.text = "COIN %d" % run.coin
 	favor_label.text = "FAVOR %d" % run.favor
-	player_skulls_label.set_skulls(rules.player_skulls, TableRules.BUST_LIMIT)
-	house_skulls_label.text = "House skulls: %s" % _skull_pips(rules.house_skulls)
 
 	_refresh_critical_hit()
 	_refresh_tray_marks()
@@ -962,9 +974,3 @@ func _has_live_die() -> bool:
 		if die_icon.is_live():
 			return true
 	return false
-
-func _skull_pips(count: int) -> String:
-	var pips := PackedStringArray()
-	for i in range(TableRules.BUST_LIMIT):
-		pips.append("X" if i < count else ".")
-	return " ".join(pips)

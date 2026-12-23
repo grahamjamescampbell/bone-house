@@ -4,9 +4,9 @@ extends Control
 ## The player's skull tracker: one slot per skull before a bust, each showing
 ## the same skull picture the dice carry. A skull joins the tracker when the
 ## player throws it (add_skull), with a pop and a burst of shaking. From the
-## first skull on, the skulls swell to 1.2x and back in a slow loop. Each extra
-## skull makes them bigger, and from the second the whole counter shudders
-## left and right. Only the look lives here; busting is decided by TableRules.
+## first skull on, the skulls swell to 1.2x and back in a slow loop, and each
+## extra skull makes them bigger. Only the look lives here; busting is decided
+## by TableRules.
 ##
 ## Every effect is worked out from one running clock in _process, so nothing
 ## else on screen (tweens, refreshes) can cut it short. set_skulls() only
@@ -25,7 +25,6 @@ const PULSE_GROWTH := 0.2      # swells to 1.2x
 const POP_TIME := 0.32         # a new skull grows in over this long
 const BURST_TIME := 0.45       # shaking after a skull is added
 const BURST_AMPLITUDE := 7.0   # pixels left and right at the start of a burst
-const SHUDDER_AMPLITUDE: Array[float] = [0.0, 0.0, 0.0]   # constant vibration at 1, 2, 3 skulls
 const SHAKE_HZ := 16.0
 
 const EMPTY_TINT := Color(1, 1, 1, 0.16)
@@ -104,7 +103,7 @@ func _apply() -> void:
 	for i in range(_icons.size()):
 		var icon := _icons[i]
 		var filled := i < _count
-		var pop := _pop(_clock - _added_at[i]) if filled else 1.0
+		var pop := pop_curve(_clock - _added_at[i]) if filled else 1.0
 		var side := ICON_SIZE * base * pulse * pop if filled else ICON_SIZE
 		icon.size = Vector2(side, side)
 		var slot_center := Vector2(CAPTION_WIDTH + SLOT_WIDTH * (i + 0.5), HEIGHT * 0.5)
@@ -113,11 +112,11 @@ func _apply() -> void:
 
 	_caption_label.add_theme_color_override("font_color", DANGER_COLOR if _count > 0 else CALM_COLOR)
 
-	var steady := SHUDDER_AMPLITUDE[level - 1] if level > 0 else 0.0
 	var burst := BURST_AMPLITUDE * maxf(0.0, 1.0 - (_clock - _burst_at) / BURST_TIME)
-	_shaker.position.x = sin(_clock * TAU * SHAKE_HZ) * (steady + burst)
+	_shaker.position.x = sin(_clock * TAU * SHAKE_HZ) * burst
 
-## Grow-in curve: 0 at the start, a little overshoot, then 1.
-static func _pop(age: float) -> float:
+## Grow-in curve: 0 at the start, a little overshoot, then 1. Shared with the
+## skull dice in the tray.
+static func pop_curve(age: float) -> float:
 	var p := clampf(age / POP_TIME, 0.0, 1.0)
 	return 1.0 + 2.70158 * pow(p - 1.0, 3.0) + 1.70158 * pow(p - 1.0, 2.0)

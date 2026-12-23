@@ -16,6 +16,12 @@ extends SubViewportContainer
 ## in the tray: die_clicked(key) is emitted, and set_pick_filter() says which
 ## dice may be clicked (for the pointing-hand cursor).
 ##
+## Skulls get their own tray at the left end of the front edge, the mirror of
+## the kept dice on the right. slam_skull(key) lifts a skulled die, turns it so
+## the skull picture is the right way up, and slams it into the next slot. Once
+## there, its skull picture gets bigger with each skull, swells in a slow loop,
+## and shakes when a skull lands (see the Skull icons settings).
+##
 ## The tray stretches to fill whatever Control it is placed in: its depth is
 ## fixed (tray_depth) and its width follows the container's aspect ratio, so
 ## the floor always fills the view exactly.
@@ -33,6 +39,30 @@ extends SubViewportContainer
 @export var rail_depth: float = 0.2
 ## Distance between dice on the rail.
 @export var rail_spacing: float = 0.2
+
+@export_group("Skull tray")
+## Seconds for a skulled die to fly to its slot.
+@export var skull_travel_time: float = 0.38
+## Seconds for the final slam down onto the tray.
+@export var skull_slam_time: float = 0.09
+## How high above the tray the die lifts before slamming down.
+@export var skull_lift: float = 0.2
+## Camera shake when a skull lands: world units at the start, and seconds.
+@export var slam_shake_amount: float = 0.012
+@export var slam_shake_time: float = 0.25
+
+@export_group("Skull icons")
+## Size of the skull picture on the dice in the skull tray with 1, 2 and 3 skulls there.
+@export var skull_level_scale: Array[float] = [1.0, 1.25, 2.0]
+## Seconds for one slow swell and return, and how far it swells (0.2 = 1.2x).
+@export var skull_pulse_period: float = 1.6
+@export var skull_pulse_growth: float = 0.2
+## A skull picture grows in over this long when its die lands.
+@export var skull_pop_time: float = 0.32
+## Left-right shaking when a skull lands: pixels at the start, seconds, and shakes per second.
+@export var skull_shake_pixels: float = 7.0
+@export var skull_shake_time: float = 0.45
+@export var skull_shake_hz: float = 16.0
 
 @export_group("Throw")
 @export var throw_strength: float = 4.0
@@ -54,6 +84,13 @@ var _dice := {}                    # key (int) -> DiceRigidBody3D
 var _floor_body: StaticBody3D
 var _rail_mesh: PlaneMesh
 var _rail: Array[int] = []         # keys of the kept dice, in the order they were kept
+var _skull_rail: Array[int] = []   # keys of the skulled dice, in the order they landed
+var _skull_rest := {}              # key -> where that die rests in the skull tray
+var _skull_landed := {}            # key -> tray clock time when it landed
+var _skull_sprite := {}            # key -> its skull Sprite3D
+var _skull_pixel_size := {}        # key -> that sprite's normal pixel_size
+var _clock := 0.0
+var _shake_started := -100.0
 var _wall_body: StaticBody3D
 ## Called with a die's key; true if clicking that die would do something now.
 var _pick_filter := Callable()
@@ -80,6 +117,7 @@ func clear() -> void:
 			d.queue_free()
 	_dice.clear()
 	_rail.clear()
+	_forget_skulls()
 
 ## Takes the die with this key out of the tray (used when its result has been
 ## banked into the Critical Hit panel).
@@ -91,6 +129,12 @@ func remove_die(key: int) -> void:
 	if _rail.has(key):
 		_rail.erase(key)
 		_arrange_rail()
+	if _skull_rail.has(key):
+		_skull_rail.erase(key)
+		_skull_rest.erase(key)
+		_skull_landed.erase(key)
+		_skull_sprite.erase(key)
+		_skull_pixel_size.erase(key)
 
 ## Slides the die with this key onto the rail at the front of the tray, after
 ## the dice already there. A die on the rail is locked: it stays there until the
@@ -100,6 +144,91 @@ func move_to_rail(key: int) -> void:
 		return
 	_rail.append(key)
 	_arrange_rail()
+
+## Lifts the skulled die with this key, turns it so its skull is the right way
+## up, and slams it into the next slot of the skull tray. Returns the moment it
+## lands (so the caller can add the skull to the tracker then). The die stays
+## there, with its skull picture swelling and growing, until the tray is cleared.
+func slam_skull(key: int) -> void:
+	var d: DiceRigidBody3D = _dice.get(key)
+	if d == null or not (d is BoneDie3D) or _skull_rail.has(key):
+		return
+	var slot := _skull_rail.size()
+	_skull_rail.append(key)
+
+	var side := d.sides.get_highest_side()
+	var sprite := side.get_node("Face") as Sprite3D
+	var from := d.global_transform
+	var rest := Vector3(-_half_w + 0.2 + slot * rail_spacing, from.origin.y, _half_d - rail_depth * 0.5)
+	# Turn the die so the skull lies flat, facing the camera, with its top toward
+	# the top of the screen: work out where the picture is on the die, then place
+	# the die so the picture ends up where we want it.
+	var sprite_on_die := from.basis.inverse() * sprite.global_basis
+	var wanted := Basis(Vector3.RIGHT, Vector3(0.0, 0.0, -1.0), Vector3.UP)
+	var to_basis := (wanted * sprite_on_die.inverse()).orthonormalized()
+	var lifted := Vector3(rest.x, rest.y + skull_lift, rest.z)
+
+	_skull_rest[key] = rest
+	_skull_sprite[key] = sprite
+	_skull_pixel_size[key] = sprite.pixel_size
+
+	var tween := d.create_tween()
+	tween.tween_method(func(t: float) -> void:
+		d.global_transform = Transform3D(from.basis.slerp(to_basis, t), from.origin.lerp(lifted, t) + Vector3(0.0, sin(t * PI) * 0.05, 0.0))
+	, 0.0, 1.0, skull_travel_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_method(func(t: float) -> void:
+		d.global_transform = Transform3D(to_basis, lifted.lerp(rest, t))
+	, 0.0, 1.0, skull_slam_time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+	# The tray's own timer, so the caller is never left waiting if the die is removed.
+	await get_tree().create_timer(skull_travel_time + skull_slam_time).timeout
+	if not is_instance_valid(d) or not _skull_rail.has(key):
+		return
+	_skull_landed[key] = _clock
+	_shake_started = _clock
+	set_process(true)
+	# A little bounce as it settles.
+	var bounce := d.create_tween()
+	bounce.tween_method(func(h: float) -> void:
+		d.global_position.y = rest.y + h
+	, 0.03, 0.0, 0.16).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+func _forget_skulls() -> void:
+	_skull_rail.clear()
+	_skull_rest.clear()
+	_skull_landed.clear()
+	_skull_sprite.clear()
+	_skull_pixel_size.clear()
+	if _camera != null:
+		_camera.position = Vector3(0.0, 5.0, 0.0)
+	set_process(false)
+
+func _process(delta: float) -> void:
+	_clock += delta
+	var units_per_px := tray_depth / maxf(size.y, 1.0)
+	var level := clampi(_skull_rail.size(), 1, skull_level_scale.size())
+	var base := skull_level_scale[level - 1]
+	var pulse := 1.0 + skull_pulse_growth * (0.5 - 0.5 * cos(TAU * _clock / skull_pulse_period))
+	for key in _skull_landed:
+		var d: DiceRigidBody3D = _dice.get(key)
+		if d == null or not is_instance_valid(d):
+			continue
+		var age: float = _clock - _skull_landed[key]
+		# Shaking left and right when a skull lands, dying away.
+		var burst := skull_shake_pixels * maxf(0.0, 1.0 - age / skull_shake_time) * units_per_px
+		d.global_position.x = _skull_rest[key].x + sin(_clock * TAU * skull_shake_hz) * burst
+		# And the skull picture grows in, then swells and grows with the count.
+		var pop := 0.4 + 0.6 * _pop_curve(age / skull_pop_time)
+		var sprite: Sprite3D = _skull_sprite[key]
+		sprite.pixel_size = _skull_pixel_size[key] * base * pulse * pop
+	# Camera shake when a skull slams down.
+	var shake := slam_shake_amount * maxf(0.0, 1.0 - (_clock - _shake_started) / slam_shake_time)
+	_camera.position = Vector3(sin(_clock * 71.0) * shake, 5.0, cos(_clock * 53.0) * shake)
+
+## Grow-in curve: 0 at the start, a little overshoot, then 1 (`p` runs 0 to 1).
+static func _pop_curve(p: float) -> float:
+	p = clampf(p, 0.0, 1.0)
+	return 1.0 + 2.70158 * pow(p - 1.0, 3.0) + 1.70158 * pow(p - 1.0, 2.0)
 
 ## Pulses a die red (it is one of the dice that can go into the Critical Hit bank now).
 func set_die_pulse(key: int, on: bool) -> void:
