@@ -66,7 +66,6 @@ var player_health_bar: HealthBar
 var house_health_bar: HealthBar
 var coin_label: Label
 var favor_label: Label
-var house_title: Label
 var battlefield: Control
 var tray: DiceTray
 var critical_hit_panel: CriticalHitPanel
@@ -129,7 +128,6 @@ func _begin_sitting() -> void:
 	if player_dice.size() != run.hand.size():
 		_fill_row(player_holder, player_dice, run.hand.size(), PLAYER_COLOR)
 	rules.begin_table(RunState.PLAYER_HEALTH, run.house_health())
-	house_title.text = run.house_name()
 	house_rng.randomize()
 	_start_round()
 
@@ -170,9 +168,10 @@ func _end_game(won: bool) -> void:
 	run.matches_played += 1
 	var lines: Array[String] = []
 	var payout := _settle_critical_hit_bank(won)
+	var beaten := run.house_name()   # asked now: beating the table moves the run on to the next House
 	if won:
 		var reward := run.beat_table()
-		message_label.text = "%s folds." % house_title.text.capitalize()
+		message_label.text = "%s folds." % beaten.capitalize()
 		lines = ["Winnings: +%d coin" % reward.bonus, "You take a die from the House: %s" % reward.die]
 	else:
 		run.lose_table()
@@ -226,8 +225,6 @@ func _build_ui() -> void:
 
 	# House area
 	var house_header := _make_header(root)
-	house_title = UIStyle.label("THE HOUSE", 22, HOUSE_COLOR, false)
-	house_header.add_child(house_title)
 	house_header.add_child(UIStyle.spacer())
 	house_health_bar = _make_health_bar(house_header)
 
