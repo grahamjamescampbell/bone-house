@@ -206,7 +206,7 @@ func _forget_skulls() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	var units_per_px := tray_depth / maxf(size.y, 1.0)
-	var level := clampi(_skull_rail.size(), 1, skull_level_scale.size())
+	var level := clampi(_skull_landed.size(), 1, skull_level_scale.size())   # counts only dice that have landed
 	var base := skull_level_scale[level - 1]
 	var pulse := 1.0 + skull_pulse_growth * (0.5 - 0.5 * cos(TAU * _clock / skull_pulse_period))
 	for key in _skull_landed:
