@@ -2,13 +2,12 @@ class_name BetPicker
 extends PanelContainer
 
 ## The face picker for a bet-reroll: a small panel with one button per face the
-## player could call. Each button shows the face and how many hits the
-## rerolled dice are expected to land, so choosing is also a quick odds read.
+## player could call. Each button shows the face as it is drawn on the dice.
 ## It only displays options and reports the choice; TableController builds the
 ## options (see TableController._bet_options) and does the rolling.
 ##
 ## Each option is {"face": Face.Kind, "dice": number of rerolled dice that carry
-## the face, "expected": average hits, "chance": chance of at least one hit}.
+## the face, ...}; only "face" and "dice" are used here (the odds go unshown).
 
 signal face_chosen(face: int)
 
@@ -26,7 +25,7 @@ func _init() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 8)
 	add_child(box)
-	box.add_child(UIStyle.label("Call a face: only it scores, the other dice are duds.   (hits = average, % = chance of at least one)", 14, UIStyle.MUTED))
+	box.add_child(UIStyle.label("Call a face: only it scores, the other dice are duds.", 14, UIStyle.MUTED))
 	_row = HBoxContainer.new()
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.add_theme_constant_override("separation", 10)
@@ -44,12 +43,25 @@ func present(options: Array[Dictionary]) -> void:
 func _make_button(option: Dictionary) -> Button:
 	var face: int = option.face
 	var hittable: bool = option.dice > 0
-	var text := "%s\n%.1f hits  ·  %d%%" % [Face.display_name(face), option.expected, roundi(option.chance * 100.0)]
-	var btn := UIStyle.button(text, Face.color_of(face), Vector2(150, 64), 14)
-	btn.icon = Face.texture(face)
-	btn.add_theme_constant_override("icon_max_width", 30)
+	var btn := Button.new()
+	btn.custom_minimum_size = Vector2(88, 88)
+	btn.tooltip_text = Face.display_name(face) if hittable else "None of the dice you're rerolling has this face."
 	btn.disabled = not hittable
-	if not hittable:
-		btn.tooltip_text = "None of the dice you're rerolling has this face."
+	# Plain frame: the die itself (below) is the button's look.
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0, 0, 0, 0)
+	frame.set_border_width_all(0)
+	var hover := frame.duplicate()
+	hover.bg_color = Color(Face.color_of(face), 0.25)
+	hover.set_corner_radius_all(12)
+	for state in ["normal", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(state, frame)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", hover)
+
+	var view := DieFaceView.new(face, 80)
+	view.position = (btn.custom_minimum_size - view.custom_minimum_size) * 0.5
+	view.modulate.a = 1.0 if hittable else 0.3
+	btn.add_child(view)
 	btn.pressed.connect(func() -> void: face_chosen.emit(face))
 	return btn
