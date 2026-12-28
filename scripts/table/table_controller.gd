@@ -51,6 +51,11 @@ var skulls_dealt := {}
 ## Debug only: every die the player throws comes up Blade (see DebugPanel).
 var debug_force_blades := false
 
+## The opening tutorial (see Tutorial): the first game ever is scripted and cannot be won.
+## `tutorial_round` counts the rounds played in it so far.
+var tutorial_active := not Profile.tutorial_done()
+var tutorial_round := 0
+
 # --- The screen ---
 var sidebar: Sidebar
 var roll_btn: Button
@@ -70,6 +75,7 @@ var clash: ClashAnimator
 var lobby: LobbyScreen
 var merchant: MerchantScreen
 var escape_menu: EscapeMenu
+var merchant_intro: MerchantIntro
 var side_layer: MarginContainer
 
 func _ready() -> void:
@@ -103,6 +109,9 @@ func _build_overlays() -> void:
 	merchant.leave_pressed.connect(merchant.hide)
 	add_child(merchant)
 
+	merchant_intro = MerchantIntro.new()
+	add_child(merchant_intro)
+
 	# Last, so it is drawn over everything else.
 	escape_menu = EscapeMenu.new()
 	escape_menu.leave_table_confirmed.connect(_leave_table)
@@ -119,7 +128,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Leaving is not offered while something is playing out (a roll, a clash, the House's turn):
 ## that would pull the rug from under it. Quit to Main Menu is always offered.
 func _can_leave_table() -> bool:
-	return not game_over and not animating and not lobby.visible and not merchant.visible
+	return not game_over and not animating and not tutorial_active and not lobby.visible and not merchant.visible
 
 ## Escape menu > Leave the table (confirmed): the sit ends as a loss, with the buy-in not
 ## refunded, and the player is back in the lobby. It does not count as a match played.
@@ -158,6 +167,8 @@ func _begin_sitting() -> void:
 		_fill_row(player_holder, player_dice, run.hand.size(), PLAYER_COLOR)
 	rules.begin_table(RunState.PLAYER_HEALTH, run.house_health())
 	house_rng.randomize()
+	tutorial_round = 0
+	Profile.record_level(run.floor_index + 1)
 	_start_round()
 
 func _restart_run() -> void:
@@ -197,11 +208,15 @@ func _end_game(won: bool) -> void:
 	run.matches_played += 1
 	var lines: Array[String] = []
 	var payout := _settle_critical_hit_bank(won)
+	var tutorial_loss := tutorial_active and not won
 	var beaten := run.house_name()   # asked now: beating the table moves the run on to the next House
 	if won:
 		var reward := run.beat_table()
 		message_box.set_text("%s folds." % beaten.capitalize())
 		lines = ["Winnings: +%d coin" % reward.bonus, "You take a die from the House: %s" % reward.die]
+	elif tutorial_loss:
+		message_box.set_text("Out of health. The House wins.")
+		lines = ["That wasn't a fair fight. The table is yours to try again, and this time it's free.", "You keep the coin and favor you banked."]
 	else:
 		run.lose_table()
 		message_box.set_text("Out of health. You leave the table.")
@@ -210,7 +225,10 @@ func _end_game(won: bool) -> void:
 		lines.append("Your banked Critical Hit pays out: +%d coin" % payout)
 	_refresh_all()
 	await Timing.wait(self, AWAY_SCREEN_DELAY)
-	_show_lobby(won, lines)
+	if tutorial_loss:
+		_finish_tutorial(lines)
+	else:
+		_show_lobby(won, lines)
 
 func _show_lobby(won: bool, lines: Array[String]) -> void:
 	var title := "YOU LEAVE THE TABLE"
@@ -340,6 +358,7 @@ func _build_debug_panel() -> void:
 	debug_panel = DebugPanel.new()
 	debug_panel.critical_hit_toggled.connect(_on_debug_critical_hit)
 	debug_panel.force_blades_toggled.connect(func(on: bool) -> void: debug_force_blades = on)
+	debug_panel.replay_tutorial_pressed.connect(_replay_tutorial)
 	sidebar.add_to_bottom(debug_panel)
 
 func _on_debug_critical_hit(enabled: bool) -> void:
@@ -422,7 +441,7 @@ func _start_round() -> void:
 		die_icon.set_empty()
 	for die_icon in house_dice:
 		die_icon.set_empty()
-	message_box.set_text("Your move. Roll the bones.")
+	message_box.set_text(Tutorial.start_text(tutorial_round) if tutorial_active else "Your move. Roll the bones.")
 	_refresh_all()
 
 ## Throws one physical die per DieIcon in `dice` and waits for the tray to
@@ -480,6 +499,8 @@ func _on_roll_pressed() -> void:
 		return
 	if awaiting_continue:
 		# The last round is over: ROLL clears the table and throws the next round's dice.
+		if tutorial_active:
+			tutorial_round += 1
 		_start_round()
 	if round_rolled or animating:
 		return
@@ -487,7 +508,7 @@ func _on_roll_pressed() -> void:
 	await _roll_player_dice(player_dice.duplicate())
 	if _check_player_bust():
 		return
-	message_box.set_text("Click dice to keep them. BET calls a face and rerolls the rest, or stick.")
+	message_box.set_text(Tutorial.after_roll_text(tutorial_round) if tutorial_active else "Click dice to keep them. BET calls a face and rerolls the rest, or stick.")
 	_refresh_all()
 
 ## The bet: the player's only reroll. It rerolls every die that hasn't been kept
@@ -570,6 +591,7 @@ func _check_player_bust() -> bool:
 		return false
 	rules.apply_bust()
 	message_box.set_text("BUST. Three skulls — you flinched and it cost you %d." % TableRules.BUST_DAMAGE)
+	_tutorial_bleed()
 	if rules.player_health <= 0:
 		_end_game(false)
 	else:
@@ -630,7 +652,7 @@ func _stick() -> void:
 	_run_house_turn()
 
 func _run_house_turn() -> void:
-	var house_round := TableRules.simulate_house_round(house_rng)
+	var house_round := Tutorial.house_round(tutorial_round) if tutorial_active else TableRules.simulate_house_round(house_rng)
 	_show_house_dice(house_round.tally)
 	if house_round.busted:
 		# The House threw three skulls: it loses its dice and takes a bust's damage, as the player would.
@@ -653,6 +675,7 @@ func _show_house_dice(tally: Dictionary) -> void:
 		house_dice[i].set_empty()
 
 func _resolve_round(house_tally: Dictionary, house_busted: bool) -> void:
+	_tutorial_guard()
 	var damage := TableRules.round_damage(player_tally, house_tally)
 	var player_dmg: int = damage.player
 	var house_dmg: int = damage.house
@@ -661,6 +684,7 @@ func _resolve_round(house_tally: Dictionary, house_busted: bool) -> void:
 	if house_busted:
 		summary = "The House busted on its own skulls and took %d. " % TableRules.BUST_DAMAGE + summary
 	message_box.set_text(summary)
+	_tutorial_bleed()
 
 	if rules.house_health <= 0:
 		_end_game(true)
@@ -681,7 +705,55 @@ func _on_currency_landed(face: int) -> void:
 ## A Blade got past every defender and hit a health bar.
 func _on_blade_landed(hits_house: bool) -> void:
 	rules.land_blade(hits_house)
+	_tutorial_guard()
 	_refresh_all()
+
+# ------------------------------------------------------------------ tutorial --
+
+## In the tutorial the House can't be beaten: it always keeps at least 1 health.
+func _tutorial_guard() -> void:
+	if tutorial_active:
+		rules.house_health = maxi(rules.house_health, 1)
+
+## In the tutorial the player can't survive: this round's ceiling (see Tutorial) caps
+## their health, however well they played, and the player is told when it bites.
+func _tutorial_bleed() -> void:
+	if not tutorial_active:
+		return
+	var take := rules.player_health - Tutorial.health_ceiling(tutorial_round)
+	if take <= 0:
+		return
+	rules.player_health -= take
+	message_box.set_text(message_box.label.text + " " + Tutorial.BLEED_NOTE % take)
+
+## The tutorial button to pulse for the player's next step, or null.
+func _tutorial_highlight() -> Button:
+	if not tutorial_active or game_over or animating:
+		return null
+	if not roll_btn.disabled:
+		return roll_btn
+	if tutorial_round == 0 and not stick_btn.disabled:
+		return stick_btn
+	if tutorial_round == 1 and not bet_btn.disabled:
+		return bet_btn
+	return null
+
+## The player has lost the tutorial game: it is done for good, with no buy-in owed,
+## and the Merchant introduces himself before the lobby.
+func _finish_tutorial(lines: Array[String]) -> void:
+	Profile.set_tutorial_done(true)
+	tutorial_active = false
+	sidebar.set_highlight(null)
+	merchant_intro.play()
+	await merchant_intro.finished
+	_show_lobby(false, lines)
+
+## Debug only: forget that the tutorial was seen, and start the run over into it.
+func _replay_tutorial() -> void:
+	Profile.set_tutorial_done(false)
+	tutorial_active = true
+	bet_picker.hide()
+	_restart_run()
 
 # --------------------------------------------------------------- Critical Hit --
 
@@ -738,6 +810,7 @@ func _on_critical_hit_use_pressed() -> void:
 	var flash := create_tween()
 	flash.tween_property(house_health_bar, "modulate", Color(1.8, 1.2, 0.6), FLASH_TIME)
 	flash.tween_property(house_health_bar, "modulate", Color.WHITE, 0.25)
+	_tutorial_guard()
 	_refresh_all()
 	if rules.house_health <= 0:
 		_end_game(true)
@@ -767,6 +840,7 @@ func _refresh_all() -> void:
 	roll_btn.disabled = locked or (round_rolled and not awaiting_continue)
 	bet_btn.disabled = locked or awaiting_continue or not round_rolled or not _has_live_die()
 	stick_btn.disabled = locked or awaiting_continue or not round_rolled
+	sidebar.set_highlight(_tutorial_highlight())
 
 ## Keeps the open picker in step with the hand (keeping a die changes the odds).
 ## Closes it when a bet is no longer possible.

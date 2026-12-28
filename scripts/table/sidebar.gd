@@ -18,6 +18,7 @@ const COUNTER_ICON_SIZE := 36
 ## Counting up: seconds per point, and the longest a count-up may take.
 const COUNT_STEP := 0.03
 const COUNT_MAX_TIME := 1.2
+const HIGHLIGHT_BRIGHT := Color(1.6, 1.6, 1.6)   # a button pulses between this and normal
 
 var roll_button: Button
 var bet_button: Button
@@ -41,6 +42,8 @@ var _coin_tween: Tween
 var _favor_target := 0
 var _favor_shown := 0
 var _favor_tween: Tween
+var _highlighted: Button
+var _highlight_tween: Tween
 
 func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -92,6 +95,22 @@ func _init() -> void:
 	column.add_child(_bottom_slot)
 
 	apply_theme(SidebarTheme.new())
+
+## Makes `button` pulse to draw the eye (the tutorial uses this), or stops any pulse
+## when `button` is null. Asking for the button already pulsing changes nothing.
+func set_highlight(button: Button) -> void:
+	if button == _highlighted:
+		return
+	if _highlight_tween:
+		_highlight_tween.kill()
+	if _highlighted:
+		_highlighted.modulate = Color.WHITE
+	_highlighted = button
+	if button == null:
+		return
+	_highlight_tween = create_tween().set_loops()
+	_highlight_tween.tween_property(button, "modulate", HIGHLIGHT_BRIGHT, 0.5).set_trans(Tween.TRANS_SINE)
+	_highlight_tween.tween_property(button, "modulate", Color.WHITE, 0.5).set_trans(Tween.TRANS_SINE)
 
 ## Puts `panel` at the bottom of the sidebar, below everything else, stretched to its width.
 func add_to_bottom(panel: Control) -> void:

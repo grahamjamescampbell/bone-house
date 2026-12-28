@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="LevelColors" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/level_colors.gd" id="1_0rfq1"]
+
+[resource]
+script = ExtResource("1_0rfq1")
+colors = Array[Color]([Color(0.435294, 0.611765, 0.776471, 1), Color(0.482353, 0.313726, 0.572549, 1), Color(0.862745, 0.529412, 0.258824, 1), Color(0.913725, 0.796078, 0.301961, 1), Color(0.74902, 0.278431, 0.2, 1), Color(0.862745, 0.431373, 0.164706, 1), Color(0.427451, 0.141176, 0.113725, 1), Color(0.419608, 0.219608, 0.490196, 1), Color(0.152941, 0.317647, 0.498039, 1)])
