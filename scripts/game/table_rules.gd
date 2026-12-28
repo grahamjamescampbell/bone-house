@@ -75,6 +75,10 @@ func player_busted() -> bool:
 func apply_bust() -> void:
 	player_health -= BUST_DAMAGE
 
+## The House busting on its own skulls costs it the same as a bust costs the player.
+func apply_house_bust() -> void:
+	house_health -= BUST_DAMAGE
+
 ## An unblocked Blade lands on the House (or on the player when `on_house` is false).
 func land_blade(on_house: bool) -> void:
 	if on_house:

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="SidebarTheme" load_steps=8 format=3 uid="uid://bhkrgorxhxmut"]
+
+[ext_resource type="Script" uid="uid://bbd3qxee6e0lh" path="res://scripts/table/sidebar_block_colors.gd" id="1_w45lb"]
+[ext_resource type="Script" uid="uid://cq3go43pkv0ww" path="res://scripts/table/sidebar_theme.gd" id="2_qc5ov"]
+
+[sub_resource type="Resource" id="Resource_i2x4g"]
+script = ExtResource("1_w45lb")
+fill = Color(0.03, 0.03, 0.04, 1)
+border = Color(0.4, 0.4, 0.4, 1)
+label = Color(0.6, 0.6, 0.6, 1)
+value = Color(0.9, 0.9, 0.85, 1)
+
+[sub_resource type="Resource" id="Resource_m6pwr"]
+script = ExtResource("1_w45lb")
+fill = Color(0.03, 0.03, 0.04, 1)
+border = Color(0.7, 0.58, 0.25, 1)
+label = Color(0.6, 0.6, 0.6, 1)
+value = Color(0.92, 0.78, 0.35, 1)
+
+[sub_resource type="Resource" id="Resource_j6xaq"]
+script = ExtResource("1_w45lb")
+fill = Color(0.03, 0.03, 0.04, 1)
+border = Color(0.55, 0.4, 0.72, 1)
+label = Color(0.6, 0.6, 0.6, 1)
+value = Color(0.72, 0.52, 0.92, 1)
+
+[sub_resource type="Resource" id="Resource_4pylq"]
+script = ExtResource("1_w45lb")
+fill = Color(0.03, 0.03, 0.04, 1)
+border = Color(0.4, 0.4, 0.4, 1)
+label = Color(0.6, 0.6, 0.6, 1)
+value = Color(0.9, 0.9, 0.85, 1)
+
+[sub_resource type="Resource" id="Resource_8xhqr"]
+script = ExtResource("1_w45lb")
+fill = Color(0.03, 0.03, 0.04, 1)
+border = Color(0.7, 0.22, 0.2, 1)
+label = Color(0.6, 0.6, 0.6, 1)
+value = Color(1, 0.22, 0.2, 1)
+
+[resource]
+script = ExtResource("2_qc5ov")
+background_fill = Color(0.09, 0.09, 0.11, 1)
+background_edge = Color(0.62, 0.5, 0.2, 1)
+message = SubResource("Resource_4pylq")
+buttons_block = SubResource("Resource_i2x4g")
+skulls = SubResource("Resource_8xhqr")
+coin = SubResource("Resource_m6pwr")
+favor = SubResource("Resource_j6xaq")
