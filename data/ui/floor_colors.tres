@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="FloorColors" load_steps=2 format=3 uid="uid://qpsxvoa5lyy5"]
+[gd_resource type="Resource" script_class="FloorColors" load_steps=2 format=3 uid="uid://0gum6ojvn0fy"]
 
 [ext_resource type="Script" path="res://scripts/ui/floor_colors.gd" id="1_0rfq1"]
 

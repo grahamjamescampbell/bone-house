@@ -3,7 +3,7 @@
 [ext_resource type="Shader" uid="uid://bll12exs6m0xr" path="res://shaders/backgrounds/mist.gdshader" id="1_gouwf"]
 [ext_resource type="Texture2D" uid="uid://cnnjhntk1hgkj" path="res://assets/textures/mist_noise_1.png" id="2_noise1"]
 [ext_resource type="Texture2D" uid="uid://bpiup21yqd13g" path="res://assets/textures/mist_noise_2.png" id="3_noise2"]
-[ext_resource type="Script" path="res://scripts/ui/mist.gd" id="4_mist"]
+[ext_resource type="Script" uid="uid://b05mhd18rg7x" path="res://scripts/ui/mist.gd" id="4_mist"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_ah7on"]
 shader = ExtResource("1_gouwf")
