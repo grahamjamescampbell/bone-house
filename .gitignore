@@ -15,3 +15,5 @@ builds/
 Thumbs.db
 .vscode/
 .idea/
+
+Claude outputs/
