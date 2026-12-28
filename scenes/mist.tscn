@@ -34,13 +34,14 @@ shader_parameter/softness = 0.45
 shader_parameter/strength = 0.6
 shader_parameter/aspect = Vector2(1.78, 1)
 
-[node name="Control" type="Control"]
+[node name="Mist" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="ColorRect" type="ColorRect" parent="."]
 material = SubResource("ShaderMaterial_ah7on")
@@ -50,3 +51,4 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
