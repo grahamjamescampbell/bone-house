@@ -8,7 +8,6 @@ extends PanelContainer
 
 signal critical_hit_toggled(enabled: bool)
 signal force_blades_toggled(enabled: bool)
-signal replay_tutorial_pressed
 
 var _critical_hit_toggle: CheckButton
 var _blades_toggle: CheckButton
@@ -30,12 +29,6 @@ func _ready() -> void:
 	_critical_hit_toggle.toggled.connect(func(on: bool) -> void: critical_hit_toggled.emit(on))
 	_blades_toggle = _add_toggle(box, "Fake rolls: all Blades")
 	_blades_toggle.toggled.connect(func(on: bool) -> void: force_blades_toggled.emit(on))
-	var replay := Button.new()
-	replay.text = "Replay tutorial"
-	replay.focus_mode = Control.FOCUS_NONE
-	replay.add_theme_font_size_override("font_size", 14)
-	replay.pressed.connect(func() -> void: replay_tutorial_pressed.emit())
-	box.add_child(replay)
 
 ## Shows the modifier's real state without firing the signal (for when the run
 ## changes the modifier itself, e.g. buying it from the Merchant).

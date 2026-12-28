@@ -4,12 +4,12 @@ shader_type canvas_item;
 // brightness (red channel), so the noise texture's own colours can never leak in.
 
 group_uniforms layer_1;
-uniform sampler2D noise_1 : filter_linear_mipmap, repeat_enable;
+uniform sampler2D noise_1 : filter_linear, repeat_enable;
 uniform vec2 speed_1 = vec2(0.01, -0.02);
 uniform float scale_1 = 1.0;
 
 group_uniforms layer_2;
-uniform sampler2D noise_2 : filter_linear_mipmap, repeat_enable;
+uniform sampler2D noise_2 : filter_linear, repeat_enable;
 uniform vec2 speed_2 = vec2(-0.02, -0.015);
 uniform float scale_2 = 1.6;
 
